@@ -137,7 +137,7 @@ export function startFight(game: Game, params: URLSearchParams): () => void {
  *  for 20 m past the furthest of them; and the pack's kinds, for its stump (render/view/fightStump.ts). */
 function arenaLook(g: Game, seed: number): FightArenaLook & { outline: FightOutline } {
   const pack = (g.arena?.ids ?? []).map(id => g.creatures[id]).filter(c => c && !c.gone);
-  const { x, z } = g.arena?.at ?? g.witch;
+  const { x, z } = g.witch; // (she starts at its middle, aloft: setupArena's `aloft`)
   const room = 20 + Math.max(Math.hypot(g.witch.x - x, g.witch.z - z), ...pack.map(c => Math.hypot(c.x - x, c.z - z)));
   const outline = fightOutline(seed, g.tuning, room, g.tuning.borders.step);
   return { x, z, points: outline.points, kinds: [...new Set(pack.map(c => c.species))], outline };

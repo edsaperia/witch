@@ -94,7 +94,7 @@ export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean; al
       ids.push(c.id);
     }
   });
-  g.arena = { spec, ids, ...(opts.wildOnly ? { at: { x: cx, z: cz } } : {}) };
+  g.arena = { spec, ids };
   g.legendIds = undefined; // (found again: the arena may have made some)
   g.byArea = null;
   // She stands just south of the middle, in view of both sides (the wild go for the nearest, so hers first), the camera on her.

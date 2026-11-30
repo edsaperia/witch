@@ -16,7 +16,7 @@ function fight(spec: string, seed = 123): Game {
   const g = newGame(5, TUNING);
   g.clock.paused = false; g.party.paused = true;
   setupArena(g, spec, { wildOnly: true, aloft: true });
-  const at = g.arena!.at!, ids = g.arena!.ids;
+  const at = { x: g.witch.x, z: g.witch.z }, ids = g.arena!.ids; // (she starts at the middle, aloft)
   const room = 20 + Math.max(...ids.map(id => Math.hypot(g.creatures[id].x - at.x, g.creatures[id].z - at.z)));
   g.map.arenaArea = arenaArea(ids, at.x, at.z, fightOutline(seed, g.tuning, room, g.tuning.borders.step));
   return g;
