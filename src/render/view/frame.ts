@@ -67,6 +67,7 @@ import { setGentleLanternPattern, PATTERN_LOOK } from "../lightPatternState";
 import { comfort } from "../comfort";
 import { winLit, winPulse, winPulseOut } from "../../rules/win";
 import { relicsOut } from "../../rules/partyOver";
+import { fightNulled, nullArena } from "./fightNull";
 
 export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedHost: ViewShared, time: number, draw: NonNullable<Parameters<View["render"]>[1]>, repaintHeld: NonNullable<Parameters<View["render"]>[2]>): void {
     // Allocate only when a whole display-pixel step changes, including Try/Stop and expiry.
@@ -281,7 +282,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
     const zooF = a4ViewHost.island.zooFences; // (the zoo's railings: clear round her line of sight; the nearest lamps light the street, render/zooFences.ts)
     zooF?.update(w.x, witchHeight(w, t) + a4ViewHost.rideOff + 1, w.z);
     a4ViewHost.island.zooWords?.update(w.x, w.z);
-    if (t.bare) setLights(a4ViewHost, [], w.x, w.z); else setLights(a4ViewHost, [...(noHome ? [] : [discoLight]), ...(zooF ? zooF.lights(w.x, w.z, time) : []), ...(zooF && g.map.zoo?.layout && Math.hypot(w.x - g.map.zoo.layout.home.x, w.z - g.map.zoo.layout.home.z) < 160 ? [{ x: g.map.zoo.layout.home.x, y: 7, z: g.map.zoo.layout.home.z, reach: 75, rgb: a4SharedHost.PLAZA_RGB, strength: 1.0 }] : []), ...party.lights, ...a4ViewHost.fireworks.lights(time), ...thLights, ...markerLights, ...speakerLights, ...partyObjectLights, ...lanternLights(a4ViewHost, time), ...a4PrivateHost.lakeShore.lavaLights(g, time, w.x, w.z), ...sigilLights(a4ViewHost, time, witchHeight(w, t) + a4ViewHost.rideOff + t.sigilSpill.stackHeight), ...relicLights(a4ViewHost, time), ...a4ViewHost.forestLights], w.x, w.z);
+    if (t.bare || fightNulled(a4ViewHost)) setLights(a4ViewHost, t.bare ? [] : sigilLights(a4ViewHost, time, witchHeight(w, t) + a4ViewHost.rideOff + t.sigilSpill.stackHeight), w.x, w.z); else setLights(a4ViewHost, [...(noHome ? [] : [discoLight]), ...(zooF ? zooF.lights(w.x, w.z, time) : []), ...(zooF && g.map.zoo?.layout && Math.hypot(w.x - g.map.zoo.layout.home.x, w.z - g.map.zoo.layout.home.z) < 160 ? [{ x: g.map.zoo.layout.home.x, y: 7, z: g.map.zoo.layout.home.z, reach: 75, rgb: a4SharedHost.PLAZA_RGB, strength: 1.0 }] : []), ...party.lights, ...a4ViewHost.fireworks.lights(time), ...thLights, ...markerLights, ...speakerLights, ...partyObjectLights, ...lanternLights(a4ViewHost, time), ...a4PrivateHost.lakeShore.lavaLights(g, time, w.x, w.z), ...sigilLights(a4ViewHost, time, witchHeight(w, t) + a4ViewHost.rideOff + t.sigilSpill.stackHeight), ...relicLights(a4ViewHost, time), ...a4ViewHost.forestLights], w.x, w.z);
     SHADOW_TINT.value = t.shadows.tint ?? 0; // (every shadow's colour: render/shadows.ts, trunkShadows.ts)
     { // the trunks' and palms' shadows (render/trunkShadows.ts): on foot (fading out as she rises), from her glow and the nearest lit fires
       const TS = t.shadows.trunks, lift = Math.min(1, Math.max(0, w.lift ?? 0)), on = !!TS && TS.mode !== "off" && lift < 1 && !t.bare, U = TRUNK_SHADOW_UNIFORMS;
@@ -376,7 +377,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
     a4ViewHost.renderer.info.reset();
     a4ViewHost.post.lift = a4ViewHost.game.witch.lift;
     a4ViewHost.post.tilt = tiltShareShown(a4ViewHost.tiltK); // (as houseTilt gives the overlays)
-    if (t.bare) a4PrivateHost.hideForBare();
+    if (t.bare) a4PrivateHost.hideForBare(); else nullArena(a4ViewHost, a4PrivateHost); // (the Fight Arena's null ground: render/view/fightNull.ts)
     a4PrivateHost.behindHouse(a4ViewHost.game);
     // (the cast-shadow map is the forest's: none while only the house is drawn)
     if (a4ViewHost.post.behind > 0) a4PrivateHost.castMap.render(a4ViewHost.renderer, a4ViewHost.scene, a4ViewHost.game.witch.x, a4ViewHost.game.witch.z, a4PrivateHost.castOn);

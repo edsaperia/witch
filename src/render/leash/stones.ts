@@ -23,6 +23,7 @@ import type { Tuning } from "../../rules/tuning";
 import { groundHeight } from "../height";
 import { SLOT, SLOTS, type Instances } from "./glyphs";
 import { asleepLegend, drawEmbers, legendShine, rankColour, rankKnobs, rankSize, sigilRankColour, standScale, stoneKnobs } from "./ranks";
+import { worldShown } from "./worldShown";
 
 /** Each stacked sigil's side as last drawn, and when it last turned (won over: Ed, 2026-10-29); its size times a pop as it flips to
  *  the friends' colour, swelling and settling over a third of a second (no flash: it's the colour that turns). */
@@ -189,7 +190,7 @@ export const upY = (x: number, z: number, h: number): number => h * SPRITE_UNIFO
 
 export function drawStones(lv: LeashView, time: number, dot: number[]): void {
   const g = lv.game, t = g.tuning, V = lv.stoneView, K = stoneKnobs(t), RK = rankKnobs(t), w = g.witch;
-  if (!t.leash.ranks?.on) return;
+  if (!t.leash.ranks?.on || !worldShown(lv)) return; // (and not in the Fight Arena: render/leash/worldShown.ts)
   const sizeOf = (lvl: number) => columnSigilSize(t, lvl), notes = notesSlot(lv);
   const sigil = (id: number, level: number, x: number, y: number, z: number, size: number, alpha: number, c: [number, number, number]) => columnSigil(lv, time, dot, id, level, x, y, z, size, alpha, c);
   const shown = new Set<string>();
