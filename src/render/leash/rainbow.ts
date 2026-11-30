@@ -27,6 +27,7 @@ import { metresToLinks, routeLengths } from "../../rules/leypulse";
 import { RAINBOW_M, type DotLine } from "../leylines";
 import { barLevel } from "./stones";
 import type { LeashView } from "../leash";
+import { worldShown } from "./worldShown";
 
 /** The analyser's bins behind the spark: its bars take them in turn, mirrored, so the music runs along the whole line. */
 const ROUTE_BINS = 24;
@@ -37,6 +38,7 @@ const NONE: readonly DotLine[] = [];
 
 export function drawRainbow(lv: LeashView, time: number, dot: number[], camera: THREE.Camera): void {
   lv.rainbowQuads = 0;
+  if (!worldShown(lv)) return; // (the Fight Arena: no ley route)
   const g = lv.game, t = g.tuning, K = rainbowKnobs(t), R = { ...ROUTE_DEFAULT, ...(K.route ?? {}) }, ley = lv.ley;
   const lines = R.on && ley && !g.partyOver ? ley.dotLines(R.spacing) : NONE;
   let dots = false;

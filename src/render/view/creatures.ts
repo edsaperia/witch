@@ -42,6 +42,7 @@ import { cheerKind, cheerPose, type CheerPose } from "../cheer";
 import { legendSleep, newSleepTrack, type SleepPose } from "../legendSleep";
 import { potionStrength, stiltwalkerShape } from '../potionEffects';
 import { openGlow, staggerWobble } from "../openCue";
+import { fightNulled } from "./fightNull";
 /** How near her (m) a rattlesnake rattles its warning (config/character.json's "rattle" quirk). */
 const RATTLE_NEAR = 14;
 const SQ = { hop: 0, x: 0, sx: 1, sy: 1, turned: false }; // (a baked frame's idle quirk, filled each creature: no allocation)
@@ -390,7 +391,7 @@ export function drawCreatures(v: View, time = 0): void {
   });
   v.stats.creatures = n;
   if (v.game.tuning.shadows.on) { // (the scenery's shadows, the creatures', then hers: one list refilled, not the scenery's copied each frame)
-    const all = SHADOWS, sl = v.shadowList, ws = v.witchShadows; all.length = 0;
+    const all = SHADOWS, sl = fightNulled(v) ? [] : v.shadowList, ws = v.witchShadows; all.length = 0; // (the Fight Arena: no scenery, so none of its shadows)
     for (let i = 0; i < sl.length; i++) all.push(sl[i]);
     for (let i = 0; i < ns; i++) all.push(SHADOW_POOL[i]);
     for (let i = 0; i < ws.length; i++) all.push(ws[i]);

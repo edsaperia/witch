@@ -56,6 +56,9 @@ varying float vB;
 ${LIGHT_GLSL}
 void main() { float po = partyOff(vWorld); if (po > 0.98) discard; gl_FragColor = vec4(haze(vColour * vB * uBright * (1.0 - po), vWorld), 1.0); } // (the party's over: out as the front passes)`;
 
+/** The line's shaders (the Fight Arena's edge draws the same sparks: render/view/fightNull.ts). */
+export const BORDER_SHADERS = { vertexShader: VERT, fragmentShader: FRAG };
+
 interface AreaBorder { points: BorderPoint[]; colour: THREE.Color; on: (x: number, z: number) => number; done: boolean }
 
 export class BorderView {

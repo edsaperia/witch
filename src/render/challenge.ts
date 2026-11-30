@@ -60,6 +60,7 @@ import { DANGER } from "./leash/attackLook";
 import { rankColour, sigilRankColour, stoneKnobs } from "./leash/ranks";
 import { NO_CARVING } from "./legendCarving";
 import type { View } from "./view";
+import { worldShown } from "./leash/worldShown";
 
 /** How far (m) she is before its floor takes a legend circle's slot in the ground, and its columns and lights are drawn. */
 const NEAR = 260;
@@ -221,7 +222,7 @@ export function challengeFloor(g: Game, x: number, z: number): { x: number; z: n
  *  party as its dancefloor comes in. */
 export function drawChallenge(lv: LeashView, time: number, dot: number[]): void {
   const g = lv.game, ch = g.challenge, w = g.witch, t = g.tuning;
-  if (!ch || Math.hypot(ch.x - w.x, ch.z - w.z) > NEAR + ch.radius) return;
+  if (!ch || !worldShown(lv) || Math.hypot(ch.x - w.x, ch.z - w.z) > NEAR + ch.radius) return; // (none in the Fight Arena: render/leash/worldShown.ts)
   const p = beatPulse(g), W = g.witches?.[0], show = revealK(g);
   if (ch.closedAt !== null || show <= 0) return; // (dark: nothing lit; hidden, Ed 2026-11-12: nothing there)
   const cols = columnSpots(ch, columnKinds(g).length);
