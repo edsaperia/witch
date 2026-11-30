@@ -100,7 +100,7 @@ The shared machinery all of this sits on:
 
 ## 2. What Ed's references teach
 
-Ten sheets Ed shared on 2026-10-28, described here in words (we don't keep other artists' pictures in the repo).
+Ten sheets Ed shared on 2026-10-28, and a shader collection on 2026-11-30, described here in words (we don't keep other artists' pictures in the repo).
 
 ### Batch 1: pixel art
 
@@ -155,6 +155,19 @@ Ten sheets Ed shared on 2026-10-28, described here in words (we don't keep other
     - Three-tone cel-shaded smoke, a yellow star flash at the centre, a darker outer ring, debris flicks and speed lines.
     - *Teaches:* the burst form: a flash (one or two frames), a ring of smoke that lingers, flicks outward. The smoke is the dark base layer, and it's what stays on screen after the light has gone.
     - *Applies to:* impacts, legend slams, a soundsystem falling.
+
+### Batch 3: shader studies (2026-11-30)
+
+Ed, 2026-11-30: "Stick it in references for next time we think about creature effects." The link: https://github.com/gokayfem/glsl-studies (MIT, 454 WebGL2 fragment shaders, previews in its `previews/` folder).
+
+11. **The VFX collections** (`vfx_palette`, `vfx_stylized`, `vfx_animated`, `vfx_realistic`, ten studies each).
+    - `vfx_palette`: one gold-and-blue arcane set: slash arc, hex shield, blink burst, ground-slam sigil (crystals bursting out of a gold rune ring), homing orb trail, channelling beam, buff aura vortex, meteor dome, chain lightning, portal rift.
+    - `vfx_stylized`: one per element, cel-shaded with dark outlines: venom splash, frost nova spikes, earth fissure, void pull, holy pillar, wind ribbons, smoke decoy and others.
+    - `vfx_animated`: choreographed over time: a charge-and-release nova, orbiting element rings, a summoning circle with an ascension pillar, a combo slash flurry.
+    - Each study is a whole raymarched 3D scene in one file (the ground-slam sigil: 933 lines, up to 96 steps a pixel). Far too costly to run as they are, and smooth and glossy, not our pixels.
+    - *Teaches:* nested ring-and-rune circles drawn as flat patterns (rings, polygons, glyphs round the rim) are a cheap ground decal; one palette across a whole family keeps it reading as one caster; a wind-up that gathers light inward before it releases.
+    - *Applies to:* creature telegraphs and ground eruptions, the legend circles, the soundsystem spell, element hits (frost, venom). To use one: lift its 2D pattern functions, quantise them to the element's ramp and dither, and check the cost with the frame check. Code taken from it keeps its MIT notice and its third-party credits (its `THIRD_PARTY_NOTICES` and `credit.md`).
+12. **The volumes** (40 studies: valley mist, backlit cloud, god rays, dust devils) and the **leaves** (leaves in wind): references for mist in the area moods and for foliage sway, the idea rather than the code.
 
 **What they all share** maps onto our attack grammar's projectiles, beams, zones and traps:
 - a short ramp per element, dark edge to near-white core;
