@@ -16,7 +16,7 @@ import { beatAt, knockdownTempo, newBeatClock, tempoRate, timeAt, type BeatClock
 import { cameraPose, newCamera, stepCamera, type CameraPose, type CameraState, type CoastView } from "./camera";
 import { legendCircleNear } from "./legendCircle";
 import { MAX_STEP, newClock, type Clock } from "./clock";
-import { guardsHome, healBy, heldByCombat, keepsToCircle, napping, spawnCreatures, stepCreaturesNear, stepNotice, wanderRange, type Creature, type NapRules } from "./creatures";
+import { arenaHolds, guardsHome, healBy, heldByCombat, keepsToCircle, napping, spawnCreatures, stepCreaturesNear, stepNotice, wanderRange, type Creature, type NapRules } from "./creatures";
 import { Forest } from "./forest";
 import { inviteCreature, leashPoint, newLeash, type LeashControls, type LeashEvent, type LeashState } from "./leash";
 import { stepTravel } from "./travel";
@@ -235,7 +235,7 @@ export interface Game {
   /** This step's simulation level of detail (rules/simLod.ts): how many creatures in each, for the debug overlay. */
   lod?: LodCounts;
   /** The debug arena (?arena=, rules/arena.ts): its spec and the creatures it put down. */
-  arena?: { spec: string; ids: number[] };
+  arena?: { spec: string; ids: number[]; /** (the Fight Arena's, wild only) its middle: its stump, she starts above it */ at?: { x: number; z: number } };
   /** The zoo's blocks' moods, as its block bar set them (rules/zooControls.ts; calm when not set). */
   zooMoods?: Map<string, import("./zooControls").ZooMood>;
   /** When she left the zoo (Ed, 2026-10-26): E at its little treehouse (rules/zoo.ts atZooExit), or pushing on out past its edge
@@ -970,8 +970,8 @@ export function confusedAim(W: Witch, c: Controls, ht: number): Controls {
 /** Whether (x, z) is in a creature's area, for its fights (combat's world.inArea: its edge, chases past it, defending): a legend
  *  area and its pair as one (Ed, 2026-10-26: "for legends getting enraged, and also for animals attacking and defending, the
  *  adjacent areas should count as one"; map.sameArea). */
-export const creatureInArea = (map: ForestMap) => (c: { cell: readonly [number, number] }, x: number, z: number): boolean => {
-  const k = map.cellSafe(x, z).cell;
+export const creatureInArea = (map: ForestMap) => (c: { cell: readonly [number, number]; id?: number }, x: number, z: number): boolean => {
+  const own = arenaHolds(map, c, x, z); if (own !== null) return own; const k = map.cellSafe(x, z).cell; // (the Fight Arena's pack: by its outline, rules/arenaArea.ts)
   return (k[0] === c.cell[0] && k[1] === c.cell[1]) || (!!map.sameArea && map.sameArea(k, c.cell as [number, number]));
 };
 

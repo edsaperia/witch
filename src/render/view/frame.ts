@@ -67,7 +67,8 @@ import { setGentleLanternPattern, PATTERN_LOOK } from "../lightPatternState";
 import { comfort } from "../comfort";
 import { winLit, winPulse, winPulseOut } from "../../rules/win";
 import { relicsOut } from "../../rules/partyOver";
-import { fightNulled, nullArena } from "./fightNull";
+import { fightLook, fightNulled, nullArena } from "./fightNull";
+import { drawArenaStump } from "./fightStump";
 
 export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedHost: ViewShared, time: number, draw: NonNullable<Parameters<View["render"]>[1]>, repaintHeld: NonNullable<Parameters<View["render"]>[2]>): void {
     // Allocate only when a whole display-pixel step changes, including Try/Stop and expiry.
@@ -215,7 +216,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
         ...onTreehouse(l.x, l.y), reach: t.treehouse.lightReach, rgb: new THREE.Vector3(l.rgb[0] / 255, l.rgb[1] / 255, l.rgb[2] / 255), strength: t.treehouse.lightStrength * (0.92 + 0.08 * Math.sin(time * 3 + l.x)),
       }));
     setGentleLanternPattern(thLights[0], time, PATTERN_LOOK, comfort.reduceFlashing);
-    const markerLights = drawMarkers(a4ViewHost, time);
+    const markerLights = drawMarkers(a4ViewHost, time); drawArenaStump(a4ViewHost, fightLook(a4ViewHost)); // (the Fight Arena's stump and its sigils: render/view/fightStump.ts)
     const speakerLights = drawSpeakers(a4ViewHost, time, pose.angle);
     a4ViewHost.spellFx.update(g, ht, witchHeight(w, t) + 0.6 + a4ViewHost.rideOff);
     const speedForMagic=Math.hypot(w.vx,w.vz);

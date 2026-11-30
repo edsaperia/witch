@@ -123,29 +123,32 @@ export class SfxCues {
     this.states(h);
     this.legends(h);
     this.attacks(h, hear);
+    // (the Fight Arena, rules/arenaArea.ts: none of the world's party or ambience, only her, the creatures and their attacks over its
+    // plain beat; Ed, 2026-11-30, "A plain beat")
+    const world = !g.map.arenaArea;
     this.soundsystems(h);
-    this.booted(h);
-    this.powered(h);
+    if (world) this.booted(h);
+    if (world) this.powered(h);
     this.tempoUp(h);
     this.hurt(h);
     this.knocked(h);
     this.effectsOnHer(h);
     this.charges(h);
     this.relics(h);
-    this.meadow(h);
-    this.decks(h);
+    if (world) this.meadow(h); else this.sfx.meadow(0);
+    if (world) this.decks(h);
     this.roars(h, hear);
     this.laments(h);
-    this.shoes(h);
-    this.pond(h);
-    this.picnic(h);
-    this.sea(h);
+    if (world) this.shoes(h);
+    if (world) this.pond(h);
+    if (world) this.picnic(h);
+    if (world) this.sea(h);
     this.sparkler(h);
     this.aggro(h);
-    this.fireworks(h);
+    if (world) this.fireworks(h);
     this.clears(h);
-    this.night(h);
-    this.ambience(h);
+    if (world) this.night(h); else this.sfx.night(null, 0);
+    if (world) this.ambience(h); else this.sfx.ambience(null, 0);
     this.primed = true;
   }
 

@@ -16,14 +16,19 @@ import { GROUND_ORDER } from "../ground";
 import { dodgeEchoesFor } from "./dodgeEchoes";
 import { setWorldShown } from "../leash/worldShown";
 
-/** The arena as the view draws it: the fight's middle and its edge's points (x, z pairs, metres from the middle). */
-export interface FightArenaLook { x: number; z: number; points: Float32Array }
+/** The arena as the view draws it: the fight's middle (its great stump) and its edge's points (x, z pairs, metres from the middle),
+ *  and the pack's kinds (its stump's: render/view/fightStump.ts). */
+export interface FightArenaLook { x: number; z: number; points: Float32Array; kinds: readonly string[] }
 
 /** The floor's colour (Ed: "dark grey"), before the night's light falls on it. */
 const FLOOR = new THREE.Color(0.2, 0.2, 0.21);
 /** The floor's own light, so it reads dark grey, not black, away from every glow (Ed: "Lit enough that creatures, glows and
  *  the red telegraphs read clearly"). */
 const LIFT = 1.1; // (with FLOOR, about rgb 47 on screen after the grade: measured in the cloud renderer, 2026-11-30)
+/** The floor's checkerboard (Ed, 2026-11-30: "Add a slight checkerboard effect to the arena floor"): its squares' side (m), about
+ *  two creatures long, a dozen across the screen on the ground at the game's zoom, and how far each square's shade is off the grey's
+ *  (a share: one lighter, the next darker). Laid on the world's x and z, so it follows the rolling ground. */
+const CHECK = 4, CHECK_SHADE = 0.08;
 /** The edge's colour: the Edge-seer's sparks in one colour (Ed: "One colour is fine"), the runes' cyan. */
 const EDGE = new THREE.Color(0.3, 0.9, 1);
 
@@ -41,28 +46,36 @@ void main() {
 const FLOOR_FRAG = /* glsl */ `
 uniform vec3 uColour;
 uniform float uLift; // light it has of its own: dark grey where nothing else lights it
+uniform vec2 uCheck; // the checkerboard: its squares' side (m), its shade
 varying vec3 vWorld;
 ${LIGHT_GLSL}
 ${FX_FIELD_GLSL}
+// 1 on one colour of squares, -1 on the other, box-filtered over the pixel so it fades to 0 far off rather than shimmering (iq's).
+float checker(vec2 p) {
+  vec2 w = max(fwidth(p), vec2(1e-4)), i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+  return i.x * i.y;
+}
 void main() {
-  vec3 c = fxTint(uColour, fxField(vWorld.xz));
+  vec3 c = fxTint(uColour * (1.0 + uCheck.y * checker(vWorld.xz / uCheck.x)), fxField(vWorld.xz));
   vec3 lit = glowPool(min(vec3(1.0), c * (vec3(uLift) + nightLight(vec3(0.0, 1.0, 0.0), vWorld)) * 1.25), vWorld); // (dark grey where nothing lights it; every glow on top)
   lit += vec3(0.1, 0.15, 0.22) * fxExtra(vWorld.xz).r * 0.65; // (the magic's charge on the ground, as on the forest floor)
   gl_FragColor = vec4(haze(lit, vWorld), 1.0);
 }`;
 
-interface NullArena { look: FightArenaLook | null; floor: THREE.Mesh | null; edge: THREE.Points | null; drawn: FightArenaLook | null; keep: Set<THREE.Object3D>; kids: number }
+interface NullArena { look: FightArenaLook | null; floor: THREE.Mesh | null; edge: THREE.Points | null; drawn: FightArenaLook | null; keep: Set<THREE.Object3D>; kids: number; /** the height field given the arena's ground, and for which stump */ ground: View["heights"] | null; groundAt: string }
 const arenas = new WeakMap<View, NullArena>();
 
 /** The Fight Arena on this view (app/fightArena.ts, each frame): its middle and edge, or null with no fight (the world as ever). */
 export function setFightArena(v: View, look: FightArenaLook | null): void {
   let a = arenas.get(v);
-  if (!a) { if (!look) return; arenas.set(v, (a = { look, floor: null, edge: null, drawn: null, keep: new Set(), kids: -1 })); }
+  if (!a) { if (!look) return; arenas.set(v, (a = { look, floor: null, edge: null, drawn: null, keep: new Set(), kids: -1, ground: null, groundAt: "" })); }
   a.look = look;
 }
 
 /** Whether the view draws the Fight Arena's null ground (render/view/creatures.ts: no scenery shadows then). */
 export const fightNulled = (v: View): boolean => !!arenas.get(v)?.look;
+/** The Fight Arena on this view, or null (render/view/fightStump.ts). */
+export const fightLook = (v: View): FightArenaLook | null => arenas.get(v)?.look ?? null;
 
 // What's kept: her, the creatures, their attacks and effects, her magic. Found from these owners' own fields (a few deep), so a
 // mesh one of them adds later is kept too; everything else in the scene is the world's.
@@ -84,6 +97,7 @@ export function nullArena(v: View, p: ViewInternals): void {
   const a = arenas.get(v);
   if (!a) return;
   setWorldShown(v.leashView, !a.look); // (the leash view's own marks of the world: the ley route's dots, the rune stones, the challenge)
+  groundFor(a, v);
   if (!a.look) { if (a.floor) a.floor.visible = false; if (a.edge) a.edge.visible = false; return; }
   const floor = (a.floor ??= makeFloor(v)), edge = (a.edge ??= makeEdge(v));
   if (a.drawn !== a.look) { a.drawn = a.look; setEdge(edge, a.look); }
@@ -95,7 +109,7 @@ export function nullArena(v: View, p: ViewInternals): void {
     a.kids = kids.length; a.keep.clear();
     const seen = new Set<object>();
     for (const o of KEEP_OWNERS(v, p)) collect(o, a.keep, 4, seen);
-    for (const k of kids) if (k.name.startsWith("Magic ") && !k.name.startsWith("Magic party start")) a.keep.add(k); // (the magic's glows: render/fx)
+    for (const k of kids) if ((k.name.startsWith("Magic ") && !k.name.startsWith("Magic party start")) || k.name.startsWith("Fight arena")) a.keep.add(k); // (the magic's glows, render/fx; the arena's stump, render/view/fightStump.ts)
     a.keep.add(floor); a.keep.add(edge);
   }
   for (const k of kids) if (!a.keep.has(k)) k.visible = false;
@@ -104,8 +118,18 @@ export function nullArena(v: View, p: ViewInternals): void {
   v.post.gradeTint.set(1, 1, 1); v.post.wild = 0; // (no area's mood)
 }
 
+/** The arena's rolling ground (Ed, 2026-11-30): the height field's hills with only its stump's plateau (rules/heightSamples.ts
+ *  setArena), given once a fight and again for a new night's field; the map's own ground back with the fight off. */
+function groundFor(a: NullArena, v: View): void {
+  const at = a.look ? `${a.look.x},${a.look.z}` : "", hf = v.heights;
+  if ((!a.look && !a.ground) || (a.ground === hf && a.groundAt === at)) return;
+  if (a.ground && a.ground !== hf) a.ground.setArena(null); // (a night's field let go: as it was, in case it's used again)
+  hf.setArena(a.look ? { x: a.look.x, z: a.look.z } : null);
+  a.ground = a.look ? hf : null; a.groundAt = at;
+}
+
 function makeFloor(v: View): THREE.Mesh {
-  const mat = new THREE.ShaderMaterial({ name: "Fight arena floor", vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, uniforms: { ...LIGHT_UNIFORMS, ...HEIGHT_UNIFORMS, ...FX_UNIFORMS, uColour: { value: FLOOR.clone() }, uLift: { value: LIFT } } });
+  const mat = new THREE.ShaderMaterial({ name: "Fight arena floor", vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, uniforms: { ...LIGHT_UNIFORMS, ...HEIGHT_UNIFORMS, ...FX_UNIFORMS, uColour: { value: FLOOR.clone() }, uLift: { value: LIFT }, uCheck: { value: new THREE.Vector2(CHECK, CHECK_SHADE) } } });
   const m = new THREE.Mesh(v.ground.mesh.geometry, mat); // (the ground's own plane, following her as it does)
   m.name = "Fight arena floor"; m.renderOrder = GROUND_ORDER; m.frustumCulled = false;
   v.scene.add(m);

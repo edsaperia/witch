@@ -50,8 +50,9 @@ export const ARENA_PRESETS: Record<string, string> = {
 // combo-ing on three young wolves. One of each for every pack kind (PACKS.kinds: each creature.js's `pack`).
 for (const k of Object.keys(PACKS.kinds)) { ARENA_PRESETS[`pack-${k}`] = `${k}*1@0,${k}*3@1,${k}*2@2`; ARENA_PRESETS[`hers-${k}`] = `${k}*4@2,${k === "wolf" ? "fox" : "wolf"}*3@1`; } // (her wolves on wild foxes: a kind never fights its own)
 
-/** `wildOnly` (the Fight Arena, rules/fightArena.ts): every group wild, side by side, coming for her alone; none of hers. */
-export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean } = {}): void {
+/** `wildOnly` (the Fight Arena, rules/fightArena.ts): every group wild, side by side, coming for her alone; none of hers. `aloft` (the
+ *  Fight Arena's own start, app/fightArena.ts): she starts up in the treetops over the arena's middle (its stump), not beside it. */
+export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean; aloft?: boolean } = {}): void {
   const groups = parseArena(ARENA_PRESETS[spec.trim().toLowerCase()] ?? spec), pack = opts.wildOnly || spec.trim().toLowerCase().startsWith("pack-");
   if (!groups.length) return;
   const L = g.witches[0].leash;
@@ -93,11 +94,13 @@ export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean } =
       ids.push(c.id);
     }
   });
-  g.arena = { spec, ids };
+  g.arena = { spec, ids, ...(opts.wildOnly ? { at: { x: cx, z: cz } } : {}) };
   g.legendIds = undefined; // (found again: the arena may have made some)
   g.byArea = null;
   // She stands just south of the middle, in view of both sides (the wild go for the nearest, so hers first), the camera on her.
-  g.witch = { ...g.witch, x: cx, z: cz + Math.min(17 * S, Math.max(6, room - 3)), mode: "ground", lift: 0, seated: false, vx: 0, vz: 0 };
+  // (the Fight Arena: up in the treetops over its stump, the arena's middle, to come down and fight; Ed, 2026-11-30, "she can start in
+  // treetop mode above the stump")
+  g.witch = opts.aloft ? { ...g.witch, x: cx, z: cz, mode: "treetop", lift: 1, seated: false, vx: 0, vz: 0 } : { ...g.witch, x: cx, z: cz + Math.min(17 * S, Math.max(6, room - 3)), mode: "ground", lift: 0, seated: false, vx: 0, vz: 0 };
   // (the Fight Arena's fight again: her back on her feet and whole, a knockout let go, so a lost fight starts over)
   if (opts.wildOnly) { const W = g.witches[0]; W.ko = null; W.health.hp = t.witchHealth.hits; W.health.repairAt = Infinity; }
   g.camera = newCamera(t, g.witch.x, witchHeight(g.witch, t), g.witch.z);

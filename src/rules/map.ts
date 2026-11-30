@@ -14,6 +14,7 @@ import type { LandData, LandMap } from "./land";
 import { knownRoute, type LeyRoute } from "./leyroute";
 import type { Island } from "./rosters";
 import type { ZooPlan } from "./zoo";
+import type { ArenaArea } from "./arenaArea";
 import type { Speaker } from "./speakers";
 import { BASE_NEIGHBOURS } from "./map/helpers";
 import { mapFrame } from "./map/frame";
@@ -56,6 +57,8 @@ export interface ForestMap {
   readonly margin: number;
   /** The zoo's plan (?zoo, rules/zoo.ts), its paths' crossings in metres; undefined on any other map. */
   readonly zoo?: ZooPlan & { junctions: { x: number; z: number }[] };
+  /** The Fight Arena's one area while a fight is on (rules/arenaArea.ts; app/fightArena.ts sets it): its pack's area is its outline. */
+  arenaArea?: ArenaArea;
   /** The map's shape: "circle" (Ed, 2026-10-06) or "square" (as before, ?shape=square). */
   readonly shape: "circle" | "square";
   /** Every playable area (home among them), row by row: those that get a runestone, a soundsystem, a legend and creatures, and wake in waves. */
