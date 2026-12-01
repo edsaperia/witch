@@ -18,7 +18,7 @@ that; `tools/docs/glossary.test.ts` fails while this is out of date. Read an are
 - [Deploys](deploys.md): GitHub Pages and publishing: the gh-pages snapshot and its publisher, PR previews, garbage collection, version.json and the newer-build notice, and when a release counts as live.
 - [Expert search: implementation and fairness audit](expert-search.md): Observation limits, deterministic training, protected seeds and the survey adapter.
 - [Creatures in play](gameplay.md): Inviting, the leash and sigils, combat and sieges, creature states, the legends and their quests.
-- [Guardrails](guardrails.md): The checks that stop the code getting worse: ESLint, no new import loops in src/, the size ratchet on big files and functions, their escapes, and the release's clean-up of bench declarations.
+- [Guardrails](guardrails.md): The checks that stop the code getting worse: ESLint, no new import loops in src/, the size ratchet on big files and functions, test honesty (no new raised time limits, retries, module mocks or fixed sleeps in tests), their escapes, and the release's clean-up of bench declarations.
 - [The treehouse and its house](house.md): The treehouse and its deck, arriving, the house's rooms, the station menus, the Studio, finds, the Workshop and broom parts, hats and brooms, the telescope.
 - [Islands and the journey](island.md): Island growth and shape, the land, lakes, biomes and beaches, the archipelago and the sea chart, sailing in place, kinds, the zoo.
 - [Light-pool readability experiment](light-pool-readability.md): Default-off creature readability inside the witch's light pool, investigation and review evidence requirements.
@@ -218,6 +218,10 @@ glossary; these are the prototype's), by note.
 ### [Guardrails](guardrails.md)
 
 - Fails
+- Raised time limits and retries.
+- Module mocks.
+- Fixed sleeps.
+- The global limits
 
 ### [The treehouse and its house](house.md)
 

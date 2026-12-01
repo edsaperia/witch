@@ -40,6 +40,14 @@ The size ratchet: big files and functions in src/ may shrink but not grow.
 node tools/checks/size.mjs [--base <ref>] [--list]
 ```
 
+## `testHonesty.mjs`
+
+Test honesty: three things in a test file that hide a flaky or slow test may go down but not up, counted per file and compared with the change's merge base: raised a time limit above the default on a test, hook or suite, as its last argument or `{ timeout…
+
+```
+node tools/checks/testHonesty.mjs [--base <ref>] [--list]
+```
+
 ## `which.mjs`
 
 Which checks the current change needs, from its changed files and config/checks.json: the builder's before a FINAL, and the coordinator's on the combined build.
