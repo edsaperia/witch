@@ -1,0 +1,9 @@
+{
+  "version": null,
+  "items": [
+    "The Fight Arena loads much faster: it no longer builds a whole hidden island, just the floor, the stump, you and the pack",
+    "No hidden treehouse to land on and no other animals wandering outside the arena",
+    "The Fight Arena never touches your saved game",
+    "The Fight Arena's panel folds to its title with the small arrow on its title row"
+  ]
+}

@@ -385,7 +385,7 @@ function* rebuild(v: View, { margin, pose, key, lift, radius, reach, canopy, tel
   }
   // Modern relics and the grounds (playgrounds, sports grounds: the art's arrangements, the
   // court or pitch decal first, under everything), each piece standing on its ground point.
-  const ra = v.assets.relicArt();
+  const ra = g.map.empty ? undefined : v.assets.relicArt(); // (none on the Fight Arena's empty island)
   if (ra) {
     const fwd = v.camera.getWorldDirection(v.v3b), up = v.v3c.set(0, 1, 0).applyQuaternion(v.camera.quaternion);
     const U = SPRITE_UNIFORMS.uUp.value, R = SPRITE_UNIFORMS.uRight.value, rise = U.dot(up) / Math.max(0.2, -fwd.y);
@@ -419,7 +419,7 @@ function* rebuild(v: View, { margin, pose, key, lift, radius, reach, canopy, tel
   }
   // Scenes (Ed, 2026-10-04): each a few pieces standing round its middle, as authored or
   // mirrored as a whole, each piece nudged a little; anchored by their ground points like relics.
-  const sa = g.map.scenes.length ? v.assets.sceneArt() : undefined;
+  const sa = g.map.scenes.length && !g.map.empty ? v.assets.sceneArt() : undefined;
   if (sa) {
     const fwd = v.camera.getWorldDirection(v.v3b), up = v.v3c.set(0, 1, 0).applyQuaternion(v.camera.quaternion);
     const U = SPRITE_UNIFORMS.uUp.value, R = SPRITE_UNIFORMS.uRight.value, rise = U.dot(up) / Math.max(0.2, -fwd.y);

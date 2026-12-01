@@ -4,8 +4,11 @@
 // borders or scenery shadows. What's left is her, the creatures, their attacks and effects (the leash view's spells, telegraphs,
 // imprints and pools, the magic's glows, the ground's magic field) and her own magic, on a plain dark-grey floor lit by her glow
 // and theirs (the bloom still works), with the arena's edge a line of sparks in the style of the Edge-seer hat's borders
-// (render/borders.ts): drawn only, nobody held in. Only the view changes: the rules play the fight as before (nothing there
-// collides but lakes, rules/game.ts blinkClear). The edge's shape is rules/fightOutline.ts.
+// (render/borders.ts): drawn only, nobody held in. The edge's shape is rules/fightOutline.ts.
+// Since the empty island (Ed, 2026-12-01: "An empty island for the arena"; rules/emptyIsland.ts) the world isn't there to hide: no
+// forest, creatures of its own, treehouse, speakers, coast or lakes in the rules, and none of their art asked for. This hiding stays
+// as a safety net for what the view still makes from the map's layout (the ground's plane, which the floor borrows, the sky, an
+// artless treehouse and dancefloor), and for any piece of the world a later change draws.
 import * as THREE from "three";
 import type { View, ViewInternals } from "../view";
 import { LIGHT_GLSL, LIGHT_UNIFORMS } from "../lighting";

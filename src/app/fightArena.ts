@@ -17,6 +17,7 @@ import { fightOutline, type FightOutline } from "../rules/fightOutline";
 import { arenaArea } from "../rules/arenaArea";
 import { setFightArena, type FightArenaLook } from "../render/view/fightNull";
 import type { View } from "../render/view";
+import { localStore } from "../platform/storageScope";
 
 /** How fast the fight runs (the panel's 1×, ½×, ¼× and pause), and frames asked for one at a time while paused. */
 export const fightSpeed = { value: 1, steps: 0 };
@@ -42,6 +43,14 @@ export function formSchema(): Schema {
   for (const ev of Object.values(attack.properties?.on?.properties ?? {})) if (ev.items?.properties) ev.items.properties.attack = child;
   return (FORM = { $defs: { attack }, $ref: "#/$defs/attack" });
 }
+
+/** The panel folded to its title row or not (Ed, 2026-12-01: "Button folds it to its title"), remembered on this browser for the
+ *  arena (a store refused: for this page). */
+export const FOLD_KEY = "witch.fightArena.fold";
+const panelFold = {
+  get(): boolean { try { return localStore()?.getItem(FOLD_KEY) === "1"; } catch { return false; } },
+  set(folded: boolean): void { try { localStore()?.setItem(FOLD_KEY, folded ? "1" : "0"); } catch { /* (storage refused: this page only, ui/fightArena.ts) */ } },
+};
 
 /** A seed for a new fight (the pause page's button). */
 export const newFightSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
@@ -124,6 +133,7 @@ export function startFight(game: Game, params: URLSearchParams): () => void {
     toggleFav: (name: string) => { library.toggleFav(name); },
     exportJson: (name?: string) => library.exportJson(name),
     importJson: (text: string) => library.importJson(text, { seed, pack: spec }),
+    folded: panelFold,
   };
   if (panel) panel.host = host; else panel = new FightPanel(host);
   panel.draw();

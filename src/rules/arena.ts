@@ -6,7 +6,8 @@
 // beam, ambush, burrow, leap, armour, legend, siege, and pack-<kind> and hers-<kind> for pack combat (ARENA_PRESETS). It's set
 // below the dancefloor, hers on the left, the wild on the right, and she stands behind hers. Creatures are borrowed from the far
 // edge of the map. No drawing here.
-import { LEGEND, speedFactor, wanderRange, type Level } from "./creatures";
+import { LEGEND, makeCreature, speedFactor, wanderRange, type Level } from "./creatures";
+import { rng } from "./random";
 import { offTheBeach } from "./runaway";
 import { newCamera } from "./camera";
 import type { Game } from "./game";
@@ -72,13 +73,15 @@ export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean; al
   }
   const cell = g.map.cellSafe(cx, cz).cell as [number, number], ids: number[] = [];
   const t = g.tuning, time = g.clock.time;
-  // Borrow creatures from far off (the map's edge holds plenty).
+  // Borrow creatures from far off (the map's edge holds plenty); on the Fight Arena's empty island (rules/emptyIsland.ts), which has
+  // none, each made new (the last fight's left gone).
   const spare = g.creatures.filter(c => !c.gone && !c.leashed && !c.boss && Math.hypot(c.x - cx, c.z - cz) > 200).sort((a, b) => Math.hypot(b.x - cx, b.z - cz) - Math.hypot(a.x - cx, a.z - cz));
+  const made = rng(g.seed * 613 + g.creatures.length), borrow = (level: Level) => g.map.empty ? (g.creatures[g.creatures.length] = makeCreature(g.map, cell, level, g.creatures.length, made)) : spare.shift();
   groups.forEach((gr, side) => {
     const party = side === 0 && !opts.wildOnly, sx = (party ? -14 : 14 + (opts.wildOnly ? side * 11 : 0)) * S; // (within the wild's aggro of hers, at the fight's scale; a wild-only pack's groups one behind another)
     for (let i = 0; i < gr.count; i++) {
       // A creature borrowed from far off.
-      const c = spare.shift();
+      const c = borrow(gr.level);
       if (!c) return;
       const row = Math.floor(i / 4), col = i % 4, x = cx + sx + (party ? -row : row) * 5 * S, z = cz + (col - 1.5) * 6 * S + (row % 2) * 3 * S;
       offTheBeach(c); // (one asleep on the beach, rules/runaway.ts: borrowed, it's up)
@@ -100,7 +103,7 @@ export function setupArena(g: Game, spec: string, opts: { wildOnly?: boolean; al
   // She stands just south of the middle, in view of both sides (the wild go for the nearest, so hers first), the camera on her.
   // (the Fight Arena: up in the treetops over its stump, the arena's middle, to come down and fight; Ed, 2026-11-30, "she can start in
   // treetop mode above the stump")
-  g.witch = opts.aloft ? { ...g.witch, x: cx, z: cz, mode: "treetop", lift: 1, seated: false, vx: 0, vz: 0 } : { ...g.witch, x: cx, z: cz + Math.min(17 * S, Math.max(6, room - 3)), mode: "ground", lift: 0, seated: false, vx: 0, vz: 0 };
+  g.witch = opts.aloft ? { ...g.witch, x: cx, z: cz, mode: "treetop", lift: 1, seated: false, perch: undefined, vx: 0, vz: 0 } : { ...g.witch, x: cx, z: cz + Math.min(17 * S, Math.max(6, room - 3)), mode: "ground", lift: 0, seated: false, vx: 0, vz: 0 };
   // (the Fight Arena's fight again: her back on her feet and whole, a knockout let go, so a lost fight starts over)
   if (opts.wildOnly) { const W = g.witches[0]; W.ko = null; W.health.hp = t.witchHealth.hits; W.health.repairAt = Infinity; }
   g.camera = newCamera(t, g.witch.x, witchHeight(g.witch, t), g.witch.z);

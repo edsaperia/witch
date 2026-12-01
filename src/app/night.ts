@@ -6,6 +6,7 @@
 // tuning's sail.inPlace, ?sail=reload the old way): a sail, the bed and the bot game's exit, the view
 // taking it (View.setGame, render/view.ts), and so does ?debug=sail's window.witch.debugSwap.
 import { newGame, type Game } from "../rules/game";
+import { emptyNight } from "../rules/emptyIsland";
 import { loadMushroomStock, mushroomStock, restoreMushroomStock, saveMushroomStock } from "./mushroomStock";
 import type { MusicCue } from "../rules/musicPlan";
 import type { Tuning } from "../rules/tuning";
@@ -173,16 +174,17 @@ export async function startNight(page: Page, spec: NightSpec): Promise<Night> {
   // (the map: from the prep, guarded, or made as ever; ?timing=1 has its own step, witch:map-prep)
   const map = mapPrep ? readyMap(seed, tuning, mapPrep) : undefined;
   if (mapPrep) performance.mark("witch:map-prep");
-  const game = spec.resume ?? newGame(seed, tuning, 1, map);
+  const empty = !spec.resume && emptyNight(params); // (the Fight Arena: an empty island, rules/emptyIsland.ts; Ed, 2026-12-01)
+  const game = spec.resume ?? newGame(seed, tuning, 1, map, empty);
   const stockWorld = spec.world ?? tuning.map?.world ?? 0;
-  if (!spec.resume) {
+  if (!spec.resume && !empty) { // (the Fight Arena's empty island: none of her mushrooms, read or written)
     if (old && !old.spec.borrowed && (old.spec.world ?? old.tuning.map?.world ?? 0) === stockWorld) restoreMushroomStock(game.mushrooms, mushroomStock(old.game.mushrooms));
     else loadMushroomStock(game.mushrooms, stockWorld);
   }
   performance.mark("witch:game");
   const cleanups: (() => void)[] = [];
   const saveStock = () => saveMushroomStock(game.mushrooms, stockWorld);
-  if (!spec.borrowed && typeof window !== 'undefined') {
+  if (!spec.borrowed && !empty && typeof window !== 'undefined') {
     const timer = window.setInterval(saveStock, 2000);
     window.addEventListener('pagehide', saveStock);
     cleanups.push(() => { saveStock(); window.clearInterval(timer); window.removeEventListener('pagehide', saveStock); });

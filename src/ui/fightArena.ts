@@ -9,7 +9,11 @@ import type { Saved } from "../app/attackLibrary";
 const CSS = `
 #fight-arena { position: fixed; right: 10px; top: 52px; width: 340px; max-height: calc(100vh - 62px); overflow-y: auto; z-index: 40;
   background: rgba(14, 11, 28, .94); color: var(--ink, #e8e2f4); border: 1px dashed #a65a5a; border-radius: 8px; padding: 10px 12px; font: 12px ui-monospace, monospace; }
-#fight-arena h2 { font-size: 13px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+#fight-arena h2 { font-size: 13px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#fight-arena h2 .seed { margin-left: auto; }
+#fight-arena h2 .fight-fold { padding: 0 6px; line-height: 1.3; }
+#fight-arena.folded { overflow: hidden; padding-bottom: 2px; }
+#fight-arena.folded h2 { margin-bottom: 6px; }
 #fight-arena h3 { font-size: 12px; margin: 12px 0 4px; color: #d9a441; display: flex; gap: 6px; align-items: center; }
 #fight-arena button { font: inherit; color: inherit; background: #2a2244; border: 1px solid #4a3f78; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
 #fight-arena button:disabled { opacity: .4; cursor: default; }
@@ -83,6 +87,8 @@ export interface FightHost {
   toggleFav(name: string): void;
   exportJson(name?: string): string;
   importJson(text: string): string[];
+  /** Whether the panel's folded to its title row (Ed, 2026-12-01: "Button folds it to its title"), remembered for the arena. */
+  folded?: { get(): boolean; set(folded: boolean): void };
 }
 
 const SPEEDS: [number, string][] = [[1, "▶ 1×"], [0.5, "½×"], [0.25, "¼×"], [0, "❚❚"]];
@@ -94,11 +100,14 @@ export class FightPanel {
   private text = "";
   private bad = false;
   private name = "";
+  /** Folded to its title row (its host remembers it; this page's too, if the store's refused). */
+  private folded: boolean;
 
   constructor(public host: FightHost) {
     const style = document.createElement("style");
     style.textContent = CSS;
     document.head.append(style);
+    this.folded = !!host.folded?.get();
     this.el.id = "fight-arena"; this.tells.id = "fight-tells";
     document.body.append(this.tells, this.el);
     this.el.addEventListener("click", e => this.click(e));
@@ -155,7 +164,8 @@ export class FightPanel {
     if (!b || !this.el.contains(b)) return;
     const H = this.host, what = b.dataset.do, name = b.closest("li")?.dataset.name ?? "";
     if (!what) return;
-    if (what === "roll") { H.roll(); this.say(`seed ${H.seed()}: ${H.spec()}`); }
+    if (what === "fold" && H.folded) { this.folded = !this.folded; H.folded.set(this.folded); this.draw(); }
+    else if (what === "roll") { H.roll(); this.say(`seed ${H.seed()}: ${H.spec()}`); }
     else if (what === "reset") { H.reset(); this.say("the fight again"); }
     else if (what === "speed") { H.speed = Number(b.dataset.v); this.draw(); }
     else if (what === "step") H.step();
@@ -194,9 +204,13 @@ export class FightPanel {
   /** Drawn again (a roll, a new pack, a change). */
   draw(): void {
     const H = this.host, esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), schema = H.attackSchema();
+    // (its title row: the fold, a symbol, no words (Ed, 2026-12-01: "Button folds it to its title"); folded, that row alone)
+    const folded = !!H.folded && this.folded, title = `<h2>${H.folded ? `<button data-do="fold" class="fight-fold" aria-expanded="${!folded}" title="${folded ? "Open" : "Fold"}">${folded ? "▸" : "▾"}</button>` : ""}⚔ Fight Arena <span class="seed">seed ${H.seed()}</span></h2>`;
+    this.el.classList.toggle("folded", folded);
+    if (folded) { this.el.innerHTML = title; return; }
     const own = H.attacks().map((a, i) => `<h3>${esc(a.species)} @${a.level}: ${esc(a.name)}${H.editOwn ? ` <button data-do="edit" data-i="${i}" title="Into the editor, to change">✎</button>` : ""}</h3><pre>${esc(JSON.stringify(a.attack, null, 1))}</pre>`).join("");
     const lib = H.library().map(s => `<li data-name="${esc(s.name)}"><button data-do="fav" class="star" aria-pressed="${!!s.fav}" title="Favourite">★</button><button data-do="load" class="name" title="Load it: its attack, its pack and seed${s.pack ? ` (${esc(s.pack)})` : ""}">${esc(s.name)}</button><button data-do="copyone" title="Copy it as JSON">⧉</button><button data-do="del" title="Remove it">✕</button></li>`).join("");
-    this.el.innerHTML = `<h2>⚔ Fight Arena <span class="seed">seed ${H.seed()}</span></h2>
+    this.el.innerHTML = `${title}
       <div class="row"><button data-do="roll" title="The next seed's pack: a kind or two, 2 to 6 each, young or adult; now and then a lone legend">🎲 Random pack</button>
         <button data-do="reset" title="The pack back where it started, fresh (J)">↺ Fight again</button>
         <button data-do="link" title="Copy the link that brings this fight back">🔗 Link</button></div>
