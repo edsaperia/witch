@@ -99,7 +99,7 @@ import { GuidePin } from "./render/view/guidance";
 import { stopWarmChart, warmChart } from "./app/chartWarm";
 import { ChartWarmSchedule } from './app/chartWarmSchedule';
 import { latestBuildLink, NewBuildNotice } from "./app/newBuild";
-import { freshHref, localStore, storageScope } from "./platform/storageScope";
+import { fightArenaLink, freshHref, localStore, storageScope } from "./platform/storageScope";
 import { setupKnobs } from "./app/knobs";
 import { Sound } from "./app/sound";
 import { OutputMeter } from "./platform/audio/outputMeter";
@@ -746,7 +746,7 @@ addEventListener('pagehide', () => chartWarmer.pause());
 const endedNights = new WeakSet<Game>();
 const commentBook = new CommentBook(browserCommentStore()), breadcrumbs = new Breadcrumbs();
 void currentJournal()?.ready.then(({ unexpected, persistent }) => {
-  if (!unexpected && persistent) return;
+  if (!unexpected && (persistent || fightArenaLink(location.search))) return; // (the Fight Arena keeps its log in memory on purpose: platform/storageScope.ts)
   const notice = document.createElement("div"), download = document.createElement("button"), dismiss = document.createElement("button");
   notice.setAttribute("role", "status");
   for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "click", "wheel"]) notice.addEventListener(type, event => event.stopPropagation());
