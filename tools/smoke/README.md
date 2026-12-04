@@ -10,6 +10,10 @@ The soundsystem alarm: the built game at 1600×900 with ?debug=attack, the witch
 npm run build && node tools/smoke/alarm.cjs [out dir] [seed]
 ```
 
+## `arena-link.cjs`
+
+The Fight Arena's own address: serves the built game under /witch/ as GitHub Pages does, opens /witch/arena, and checks that it lands on the game's page with a fight's link, the arena set up and ready; with ?loading=1 that the loading screen was up while…
+
 ## `bedroom.cjs`
 
 A still of the character creator's bedroom for review: the game at 1920×1080, the room's canvas alone and the whole screen.

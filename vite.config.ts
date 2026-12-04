@@ -80,8 +80,9 @@ const project = (name: string, test: Record<string, unknown>) => ({ define: defi
 export default defineConfig({
   base: "./",
   define: define(),
-  // (two pages: the game, and the sea chart: chart.html, wave 2 part C)
-  build: { target: "es2022", chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: "index.html", chart: "chart.html", treehouseEditor: "treehouse-editor.html" } } },
+  // (the pages: the game, the sea chart (chart.html, wave 2 part C), the treehouse editor, and the Fight Arena's own address, /arena
+  // (arena/index.html: Ed, 2026-12-04, a hand-over to the game with a new fight's link))
+  build: { target: "es2022", chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: "index.html", chart: "chart.html", treehouseEditor: "treehouse-editor.html", arena: "arena/index.html" } } },
   plugins: plugins(),
   worker: worker(),
   test: { reporters: process.env.GITHUB_ACTIONS === "true" ? ["default", "./tools/ci/vitest-reporter.mjs"] : ["default"], maxWorkers: availableParallelism(),

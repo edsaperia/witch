@@ -443,7 +443,7 @@ const { tuning: bootTuning } = N();
 // instead of the map"): a plain first load is home's night, asleep in the dark while it's made, then she wakes in her bedroom
 // there (wakeFirst); ?opening=old for the old start (the character creator as the loading cover).
 const inBedroom = !resumeGame && opensInBedroom(bootLink, bootTuning);
-if (!inBedroom) (window as unknown as { witchLoading?: { cancel(): void } }).witchLoading?.cancel();
+if (!inBedroom && !fightArenaLink(bootLink.toString())) (window as unknown as { witchLoading?: { cancel(): void } }).witchLoading?.cancel(); // (the Fight Arena keeps it: its supernova onto the fight, below)
 /** The next morning she'll wake to, read ahead till its wake-up starts. The first (rules/wakeUp.ts firstMorning), while she sleeps
  *  under the loading screen (wakeFirst): her art is made in her nightie with the start's own, and the loading screen waits for it
  *  (her hat-off frames too, her hat lying on the hats' floor), so she's never drawn in her clothes first (Ed, 2026-11-03: "after the
@@ -563,7 +563,7 @@ requestAnimationFrame(() => setTimeout(async () => { // eslint-disable-line @typ
   startEl.classList.remove("loading");
   if (inBedroom) { if (loading) loading.finish(() => wakeFirst(pageHost)); else wakeFirst(pageHost); } // (the wake-up as its supernova's white starts fading onto her bedroom: src/ui/loadingFade.js)
   else if (opensDirectly(params, { bedroom: inBedroom, arriving: !!night.arrival, resuming: !!resumeGame, bot: botKind ? bot ? "ready" : "loading" : "off" })) {
-    startDirect(pageHost);
+    if (loading && fightArenaLink(bootLink.toString())) loading.finish(() => startDirect(pageHost)); else startDirect(pageHost); // (the Fight Arena: the stars' supernova fades onto her over the stump, Ed 2026-12-04)
     if (resumeGame) { if (restoringComment && !freeze.frozen) freeze.toggle(); resumeGame = undefined; resumeSave = null; }
   }
   night.arrival?.begin(night.game); // (the camera takes over from the chart's still)
