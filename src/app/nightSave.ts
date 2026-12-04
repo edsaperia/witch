@@ -62,7 +62,7 @@ export function savesEnabled(params: URLSearchParams, automated = false): boolea
   if (params.get("resume") === "0") return false;
   if (params.get("resume") === "1") return true;
   if (automated || params.get("creator") === "0") return false;
-  return !["bot", "shot", "zoo", "arena", "debug", "compare", "set", "at", "wave", "own", "found", "tuning"].some(k => params.has(k));
+  return !["bot", "shot", "zoo", "arena", "fight", "debug", "compare", "set", "at", "wave", "own", "found", "tuning"].some(k => params.has(k));
 }
 
 /** An explicit link to another night keeps its meaning; a plain game link may resume any saved island. */

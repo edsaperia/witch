@@ -19,6 +19,7 @@ import type { Fight } from "./combat";
 import { glideOf } from "./movement";
 import { offSigils, onFloorSigil } from "./sigilAvoid";
 import { LEGEND, type Level } from "./creatureLevels";
+import { arenaOf, inArena } from "./arenaArea";
 
 export { LEGEND, type Level } from "./creatureLevels";
 
@@ -440,12 +441,16 @@ const inCell = (map: ForestMap, x: number, z: number, cell: [number, number]) =>
  *  or so, not every step (the area lookup was most of a frame's work with hundreds of them). */
 export function inOwnArea(map: ForestMap, c: Creature, x: number, z: number): boolean {
   if (c.dropped) return Math.hypot(x - c.dropped.x, z - c.dropped.z) <= c.dropped.r; // (let go at her knockout: where it was dropped is its ground)
+  const A = arenaOf(map, c); if (A) return inArena(A, x, z); // (the Fight Arena's pack: its area the drawn outline, rules/arenaArea.ts)
   if (c.safeR !== undefined && Math.hypot(x - c.safeX!, z - c.safeZ!) < c.safeR) return true;
   const r = map.cellSafe(x, z);
   if (r.cell[0] !== c.cell[0] || r.cell[1] !== c.cell[1]) return false;
   c.safeX = x; c.safeZ = z; c.safeR = r.safe;
   return true;
 }
+
+/** Whether (x, z) is in the Fight Arena's outline, if `c` is one of its pack (rules/arenaArea.ts); null: ask the map, as ever. */
+export const arenaHolds = (map: ForestMap, c: { id?: number }, x: number, z: number): boolean | null => { const A = arenaOf(map, c); return A ? inArena(A, x, z) : null; };
 
 /** A point surely inside an area: its centre if that lies in its own ground, else the nearest
  *  such point found on rings round it. */
@@ -497,18 +502,20 @@ function pickInArea(map: ForestMap, c: AreaPick, r: () => number): [number, numb
   // A hostile one idles in a loose cluster round its area's runestone: anywhere in a disc of stoneIdle.radius metres round it
   // (evenly, so they spread), keeping stoneIdle.clear metres off the stone itself; the rest of the area as before.
   const S = map.tuning.stoneIdle, shore = map.bounds.lakes ? lakeKnobs(map.tuning).shore : 0;
+  // (the Fight Arena's pack: its area the outline and its stone the arena's stump, rules/arenaArea.ts)
+  const A = arenaOf(map, c), own = (x: number, z: number) => A ? inArena(A, x, z) : inCell(map, x, z, c.cell);
   if (S?.on && !c.anywhere && idlesAtStone(c)) {
-    const st = map.soundsystemSpot(c.cell[0], c.cell[1]);
+    const st = A ?? map.soundsystemSpot(c.cell[0], c.cell[1]);
     for (let i = 0; i < 12; i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(S.clear ** 2 + r() * (S.radius ** 2 - S.clear ** 2)), x = st.x + Math.cos(a) * d, z = st.z + Math.sin(a) * d;
-      if (inCell(map, x, z, c.cell) && !onLake(map.bounds, x, z, shore)) return [x, z];
+      if (own(x, z) && !onLake(map.bounds, x, z, shore)) return [x, z];
     }
   }
   // (a dancing one keeps round its party spot, its anchor: rules/partyGuests.ts)
   const cx = c.dancing ? c.anchorX : c.homeX, cz = c.dancing ? c.anchorZ : c.homeZ;
   for (let i = 0; i < 12; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * c.range, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-    if (inCell(map, x, z, c.cell) && !onLake(map.bounds, x, z, shore)) return [x, z]; // (never to a lake's water: rules/lakes.ts)
+    if (own(x, z) && !onLake(map.bounds, x, z, shore)) return [x, z]; // (never to a lake's water: rules/lakes.ts)
   }
   return [c.anchorX, c.anchorZ];
 }

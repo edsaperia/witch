@@ -1181,7 +1181,7 @@ export class View {
    *  woken looks arrived 2 to 7 s after their wave on a fresh browser). The workers draw them between the scenery. */
   private prefetchWave(): void {
     const g = this.game, key = g.party.next.map(c => c.join(",")).join(";");
-    if (!this.prepared || this.quick || key === this.prefetched) return;
+    if (!this.prepared || this.quick || g.map.empty || key === this.prefetched) return;
     this.prefetched = key;
     for (const c of g.party.next) { const sp = AREA_TYPES[g.map.typeOf(c[0], c[1])]?.creature; if (sp) { this.assets.creatureArt(sp); this.assets.wokenArt(sp); } }
   }

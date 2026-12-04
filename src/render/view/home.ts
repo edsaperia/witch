@@ -54,7 +54,7 @@ function mote(x: number, y: number, z: number, colour: THREE.Vector3, alpha: num
  *  motes; returns the lights of the nearest. */
 export function drawMarkers(v: View, time: number): ForestLight[] {
   const g = v.game, t = g.tuning, R = t.runeMarkers, w = g.witch, range = t.haze.far + 20, mc = v.markerCache;
-  if (mc.wave !== g.party.wave || mc.n !== g.party.areas.size) { mc.wave = g.party.wave; mc.n = g.party.areas.size; mc.list = g.map.zoo?.layout ? [] : spawnMarkers(g.party, g.map); } // (the zoo's islands: only their animals, no runestones; the coordinator on Ed's spec, 2026-10-26)
+  if (mc.wave !== g.party.wave || mc.n !== g.party.areas.size) { mc.wave = g.party.wave; mc.n = g.party.areas.size; mc.list = g.map.zoo?.layout || g.map.empty ? [] : spawnMarkers(g.party, g.map); } // (the zoo's islands: only their animals, no runestones; the coordinator on Ed's spec, 2026-10-26; nor the Fight Arena's empty island)
   const cd = waveCountdown(g.party, g.map, time), build = g.party.paused ? 0 : cd.gone;
   const phase = (beatTime(g.beat, time) * t.beat.bpm) / 60, beat = Math.pow(0.5 + 0.5 * Math.cos(phase * Math.PI * 2), 2); // 1 on the beat
   const inst: SpriteInstance[] = [], lights: ForestLight[] = [], beacons: Beacon[] = [], motes = MOTES, lasers: Laser[] = [];
@@ -192,7 +192,7 @@ export function drawMarkers(v: View, time: number): ForestLight[] {
   if (stumps) {
     const Rt = SPRITE_UNIFORMS.uRight.value, [hx, hy] = g.map.centreCell, lists = STUMP_LISTS;
     for (const l of lists.values()) l.length = 0;
-    if (!g.map.zoo?.layout) for (const [cx, cy] of g.map.cells) {
+    if (!g.map.zoo?.layout && !g.map.empty) for (const [cx, cy] of g.map.cells) { // (none on the Fight Arena's empty island: its own stump, render/view/fightStump.ts)
       if ((cx === hx && cy === hy) || !g.map.playable(cx, cy)) continue;
       const q = g.map.soundsystemSpot(cx, cy), d = Math.hypot(q.x - fo.x, q.z - fo.z);
       if (d > range) continue;
@@ -295,7 +295,7 @@ const BOOT_RGB = new THREE.Vector3(0.3, 0.9, 1);
 const STAND = { x: 0, z: 0 };
 const SPEAKER_LIST: SpriteInstance[] = [];
 export function drawSpeakers(v: View, time: number, angle: number): ForestLight[] {
-  const A = v.assets.speakerArt(), g = v.game, lights: ForestLight[] = [];
+  const g = v.game, A = g.map.empty ? undefined : v.assets.speakerArt(), lights: ForestLight[] = []; // (none on the Fight Arena's empty island)
   if (!A || g.map.zoo?.layout) { v.leashView.ringGlows.length = 0; return lights; } // (the zoo has no speakers: Ed, 2026-10-26)
   // The boot-up (Ed, 2026-10-06): each starts as a runestone (as tall as an area's, half as wide: Ed, 2026-10-08), and when the boot pulse reaches it (g.speakerBoot,
   // rules/game.ts) it turns into its speaker: the stone glows white and stretches up, then the speaker springs up out of

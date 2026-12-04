@@ -4,7 +4,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { FRESH_PREFIX, freshHref, freshLink, makeStorageScope, MemoryStorage, type ScopeEnv } from "./storageScope";
+import { FIGHT_WRITES, fightArenaLink, FRESH_PREFIX, freshHref, freshLink, makeStorageScope, MemoryStorage, type ScopeEnv } from "./storageScope";
+import { LIBRARY_KEY } from "../app/attackLibrary";
+import { FOLD_KEY } from "../app/fightArena";
 import { SaveSlots, SLOT_INDEX, SLOT_KEYS, slotKey } from "../app/saveSlots";
 import { fallbackStorage } from "../app/storageFallback";
 import { opensInBedroom } from "../app/opening";
@@ -168,6 +170,28 @@ describe("the ordinary game", () => {
   it("a browser refusing storage: none, as before", () => {
     const scope = makeStorageScope({ search: "", local: () => { throw new Error("denied"); }, session: () => { throw new Error("denied"); }, idb: () => undefined });
     expect(scope.local()).toBeNull(); expect(scope.session()).toBeNull(); expect(scope.idb()).toBeUndefined();
+  });
+});
+
+describe("the Fight Arena (?fight=; Ed, 2026-12-01: it never writes her save)", () => {
+  it("reads her keys, writes through only its own (the attack library, the panel's fold), keeps the rest in memory, and has no IndexedDB", () => {
+    const local = spyStorage(FULL_SAVE), session = spyStorage(), idb = spyIdb();
+    const scope = makeStorageScope(env("?fight=7&creator=0", local.store, session.store, idb.idb));
+    expect(scope.fresh).toBeNull(); expect(scope.idb()).toBeUndefined();
+    const before = local.snapshot();
+    play(scope.local()!, scope.session()!);
+    expect(scope.local()!.getItem("witch.woken")).toBe("1"); // (its own writes read back, for this page)
+    expect(local.snapshot()).toEqual(before); expect(local.writes).toEqual([]); expect(local.removes).toEqual([]); expect(session.writes).toEqual([]);
+    expect(makeStorageScope(env("?fight=7", local.store, null)).local()!.getItem(slotKey("s1", "witch.genome"))).toBe('"s1 witch.genome"'); // (her keys read: her look and settings as they are)
+    for (const k of FIGHT_WRITES) scope.local()!.setItem(k, "x");
+    expect(local.writes).toEqual([...FIGHT_WRITES]);
+    expect(FIGHT_WRITES).toContain(LIBRARY_KEY); expect(FIGHT_WRITES).toContain(FOLD_KEY);
+    expect(savesEnabled(new URLSearchParams("fight=7"))).toBe(false); // (no night resumed or autosaved, even without creator=0)
+  });
+  it("is only ?fight=, not the debug ?arena= (which plays the island and its saves as ever)", () => {
+    expect(fightArenaLink("?fight=7")).toBe(true); expect(fightArenaLink("?fight=7&arena=wolf")).toBe(false); expect(fightArenaLink("?seed=4")).toBe(false);
+    const local = spyStorage();
+    expect(makeStorageScope(env("?arena=wolf*3", local.store, null)).local()).toBe(local.store);
   });
 });
 

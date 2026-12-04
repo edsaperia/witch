@@ -48,6 +48,10 @@ export function blend(h: number, pulls: ArrayLike<number>, length = pulls.length
   return num / den;
 }
 
+/** The radius (m) of the plateau an area's runestone or great stump stands on, before its easing (PLATEAU_FADE): its footprint or the
+ *  stump's clearing, whichever is wider, and 2 m (the Fight Arena's stump's the same: setArena). */
+export const stumpPlateau = (T: ForestMap['tuning']): number => Math.max(T.soundsystemFootprint, T.runeMarkers?.stump?.on ? T.runeMarkers.stump.clear : 0) + 2;
+
 /** One sample as the texture holds it (half float). */
 const bucketKey = (bx: number, by: number) => (bx + 32768) * 65536 + (by + 32768);
 const sampleKey = (i: number, j: number) => (i + 1048576) * 2097152 + (j + 1048576);
@@ -95,6 +99,9 @@ export class HeightSamples {
   private lnK = new Float64Array(16);
   /** The window position and heading the strip ahead was last finished for. */
   private prepared = "";
+  /** The Fight Arena's ground (setArena): its stump's spot ("x,z"), the map's own plateaus kept aside while it's on; "" off. */
+  private arena = "";
+  private mapCircles: Map<number, Circle[]> | null = null;
 
   /** How far a path levels the ground beyond its edge, and the plateaus' easing (metres): wider for taller hills. */
   private PATH_EDGE: number;
@@ -138,7 +145,7 @@ export class HeightSamples {
     for (const sp of m.specialSites ?? []) if (sp.kind === "challenge") add(sp.x, sp.z, sp.r + 2);
     for (const [cx, cy] of m.cells) {
       const s = m.soundsystemSpot(cx, cy);
-      if (cx !== m.centreCell[0] || cy !== m.centreCell[1]) add(s.x, s.z, Math.max(T.soundsystemFootprint, T.runeMarkers?.stump?.on ? T.runeMarkers.stump.clear : 0) + 2); // (home's has none; a great stump's roots lie level)
+      if (cx !== m.centreCell[0] || cy !== m.centreCell[1]) add(s.x, s.z, stumpPlateau(T)); // (home's has none; a great stump's roots lie level)
       const p = m.setPieceSpot(cx, cy);
       if (p) add(p.x, p.z, T.setPieceFootprint * T.setPieceScale + 2);
     }
@@ -218,7 +225,7 @@ export class HeightSamples {
     let h = this.raw(x, z);
     const bx = Math.floor(x / BUCKET), by = Math.floor(z / BUCKET);
     const reach = Math.ceil((this.PLATEAU_FADE + 16) / BUCKET); // any pond whose plateau could reach here
-    if (ponds && (bx !== this.pondsAt[0] || by !== this.pondsAt[1])) {
+    if (ponds && !this.arena && (bx !== this.pondsAt[0] || by !== this.pondsAt[1])) { // (the Fight Arena's ground: no ponds)
       for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) this.ponds(bx + dx, by + dy);
       this.pondsAt[0] = bx; this.pondsAt[1] = by;
     }
@@ -260,7 +267,7 @@ export class HeightSamples {
     if (!this.H.on) return 0;
     const h = this.plateaued(x, z);
     const list = this.segGrid.get(bucketKey(Math.floor(x / SEG_CELL), Math.floor(z / SEG_CELL)));
-    if (!list) return h;
+    if (!list || this.arena) return h; // (the Fight Arena's ground: no paths levelled)
     // Every path near pulls to its centreline's height, all at once (order free: where two meet
     // the ground stays smooth). A path's level is the average along its nearby centreline, weighted
     // to the nearest stretch: a single nearest point jumps across a bend's inside (a cliff).
@@ -445,6 +452,23 @@ export class HeightSamples {
     }
     this.prepared = plan;
     return true;
+  }
+
+  /** The Fight Arena's ground (render/view/fightNull.ts; Ed, 2026-11-30: "have the 'rolling hills' shader active in the arena, flat
+   *  around the creature area", flat "As a real great stump's area"): the hills, eased to one plateau round its stump as a real area's
+   *  great stump's (stumpPlateau, PLATEAU_FADE, at the hills' height there), and nothing else levelled: no paths, ponds or plateaus of
+   *  the hidden world. Null: the map's ground again. Every sample is made again and the window filled where it is (once a fight: its
+   *  stump's spot is the map's). Drawing only, as all of this. */
+  setArena(stump: { x: number; z: number } | null): void {
+    const key = stump ? `${stump.x},${stump.z}` : "";
+    if (key === this.arena) return;
+    if (!this.arena) this.mapCircles = this.circles;
+    this.arena = key;
+    this.circles = stump ? new Map() : this.mapCircles ?? new Map();
+    if (stump) this.addCircle({ x: stump.x, z: stump.z, r: stumpPlateau(this.map.tuning), h: this.raw(stump.x, stump.z) });
+    else this.mapCircles = null;
+    this.srcI.fill(-2147483648); this.ahead.clear(); this.prepared = ""; this.pondsAt[0] = this.pondsAt[1] = NaN;
+    if (this.filled) { this.filled = false; this.follow(this.ci * RES, this.cj * RES); }
   }
 
   /** The ground's height at (x, z), as the shaders read it. */

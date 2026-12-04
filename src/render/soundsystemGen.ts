@@ -89,7 +89,7 @@ export class SoundsystemGenView {
    *  its projector's top in the world (the sky hologram's anchor) and its sprite's height in metres. */
   update(g: Game, draws: GenDraw[]): Map<string, GenInfo> {
     const K = genKnobs(g), specs = soundsystemSpecs(g.map, K), out = new Map<string, GenInfo>();
-    for (const s of leyChain(g.party, g.map, K.ahead, 0).stones) { const sp = specs.get(cellKey(s.cell)); if (sp) this.warm(this.assets.soundsystemGenArt(sp.id, sp.genome, sp.yaw, sp.size, false)); }
+    if (!g.map.empty) for (const s of leyChain(g.party, g.map, K.ahead, 0).stones) { const sp = specs.get(cellKey(s.cell)); if (sp) this.warm(this.assets.soundsystemGenArt(sp.id, sp.genome, sp.yaw, sp.size, false)); } // (none ahead on the Fight Arena's empty island)
     this.used.clear();
     const R = SPRITE_UNIFORMS.uRight.value, U = SPRITE_UNIFORMS.uUp.value, casts = !!g.tuning.shadows.trunks?.scenery;
     // how far towards the camera a sprite's rows below its ground point land (as the relics and the ring's speakers stand):

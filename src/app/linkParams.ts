@@ -91,6 +91,16 @@ export function worldFromLink(params: URLSearchParams, defaults = { areaSize: TU
   return world;
 }
 
+/** The music's cue from the link (?music=: a section or wave<N> played over and over; the Fight Arena's plain beat), or none. */
+function musicCueFrom(params: URLSearchParams, musicParam: string, musicStyle: MusicStyle): MusicCue | undefined {
+  const m = /^wave(\d+)$/.exec(musicParam);
+  if (m || musicStyle.sections[musicParam]) return { waves: [], nextAt: Infinity, bootUntil: 0, knockedOut: false, siege: 0, forceWave: m ? +m[1] : undefined, forceSection: m ? undefined : musicParam };
+  // (the Fight Arena, ?fight= but not ?arena=: a plain beat, its kick alone, unless ?music= picks something; Ed, 2026-11-30, "A plain
+  // beat": the beat goes on for everything timed by it, no music or party over it. config/music-style.json arenaBeat)
+  if ((!musicParam || musicParam === "live") && params.has("fight") && !params.has("arena") && musicStyle.sections.arenaBeat) return { waves: [], nextAt: Infinity, bootUntil: 0, knockedOut: false, siege: 0, forceSection: "arenaBeat" };
+  return undefined;
+}
+
 export function tuningFromLink(params: URLSearchParams) {
   renamedLink(params); // (?island=moth, ?found=moth: the butterfly, as when the link was shared)
   // Variants as switches in the link: ?tilt=off, ?bloom=off, ?shadows=off,
@@ -174,11 +184,7 @@ export function tuningFromLink(params: URLSearchParams) {
   // the circle before them"; rules/legendFit.ts spotShare)
   if (params.get("legendspot") === "old") tuning.legendClearing = { ...tuning.legendClearing, back: tuning.legendClearing.top };
   if (musicParam === "off") tuning.music = { ...tuning.music, on: false };
-  let musicCueNow: MusicCue | undefined;
-  {
-    const m = /^wave(\d+)$/.exec(musicParam);
-    if (m || musicStyle.sections[musicParam]) musicCueNow = { waves: [], nextAt: Infinity, bootUntil: 0, knockedOut: false, siege: 0, forceWave: m ? +m[1] : undefined, forceSection: m ? undefined : musicParam };
-  }
+  const musicCueNow = musicCueFrom(params, musicParam, musicStyle);
   // ?blend=off: neighbouring areas' floors meet on a plain edge (to compare); ?blend=<warp>,<fine>,<band> tunes it.
   const blendParam = params.get("blend");
   if (blendParam === "off") tuning.groundBlend = { ...tuning.groundBlend, on: false };

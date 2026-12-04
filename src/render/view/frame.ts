@@ -67,7 +67,8 @@ import { setGentleLanternPattern, PATTERN_LOOK } from "../lightPatternState";
 import { comfort } from "../comfort";
 import { winLit, winPulse, winPulseOut } from "../../rules/win";
 import { relicsOut } from "../../rules/partyOver";
-import { fightNulled, nullArena } from "./fightNull";
+import { fightLook, fightNulled, nullArena } from "./fightNull";
+import { drawArenaStump } from "./fightStump";
 
 export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedHost: ViewShared, time: number, draw: NonNullable<Parameters<View["render"]>[1]>, repaintHeld: NonNullable<Parameters<View["render"]>[2]>): void {
     // Allocate only when a whole display-pixel step changes, including Try/Stop and expiry.
@@ -143,7 +144,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
     }
     a4PrivateHost.lasers.update(time, w.x, w.z, a4ViewHost.speakerTops, g.map.dancefloor); // (the dancefloor ring's: the soundsystems project their sigils instead)
     a4PrivateHost.holograms.update(party.projectors, time, w.x, w.z);
-    {
+    if (!g.map.empty) { // (none on the Fight Arena's empty island: rules/emptyIsland.ts)
       // The ley lines: fading from the colour of the area each starts in to that of the area it ends
       // in (Ed, 2026-10-05), the colour partified areas and soundsystems use: its creature's sigil's.
       // (Nothing allocated a frame but on a change: the key's a number, the callbacks are the view's own.)
@@ -207,7 +208,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
       const tp = deck && T.ent ? onTreehouse(T.ent.table.x, T.ent.table.y) : null;
       a4ViewHost.mapTable.update(tp && deck ? { x: tp.x, y: tp.y + groundHeight(deck.x, deck.z) + 0.02, z: tp.z } : null, deck ? Math.hypot(w.x - deck.x, w.z - deck.z) : Infinity, canopyShown(w) < 0.05, ht);
     }
-    const thLights: ForestLight[] = deck?.house && T.ent // (the house: the clockwork moon over the map, the lantern posts by the decks: the art's own lights, art/ent.js)
+    const thLights: ForestLight[] = g.map.empty ? [] : deck?.house && T.ent // (none on the Fight Arena's empty island; else (the house: the clockwork moon over the map, the lantern posts by the decks: the art's own lights, art/ent.js)
       ? T.lights.filter(l => l.kind === "moon" || l.kind === "lantern").slice(0, 3).map(l => { const p = onTreehouse(l.x, l.y); return { x: p.x, y: p.y + groundHeight(deck.x, deck.z), z: p.z, reach: t.treehouse.lightReach, rgb: new THREE.Vector3(l.rgb[0] / 255, l.rgb[1] / 255, l.rgb[2] / 255), strength: t.treehouse.lightStrength * (l.kind === "moon" ? 0.8 : 0.92 + 0.08 * Math.sin(time * 3 + l.x)) }; })
       : deck // (the deck: one warm lantern over it, at the map table)
       ? [{ x: deck.x, y: groundHeight(deck.x, deck.z) + deck.h + 3, z: deck.z, reach: t.treehouse.lightReach, rgb: a4SharedHost.DECK_LANTERN_RGB, strength: t.treehouse.lightStrength * (0.92 + 0.08 * Math.sin(time * 3)) }]
@@ -215,7 +216,7 @@ export function render(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
         ...onTreehouse(l.x, l.y), reach: t.treehouse.lightReach, rgb: new THREE.Vector3(l.rgb[0] / 255, l.rgb[1] / 255, l.rgb[2] / 255), strength: t.treehouse.lightStrength * (0.92 + 0.08 * Math.sin(time * 3 + l.x)),
       }));
     setGentleLanternPattern(thLights[0], time, PATTERN_LOOK, comfort.reduceFlashing);
-    const markerLights = drawMarkers(a4ViewHost, time);
+    const markerLights = drawMarkers(a4ViewHost, time); drawArenaStump(a4ViewHost, fightLook(a4ViewHost)); // (the Fight Arena's stump and its sigils: render/view/fightStump.ts)
     const speakerLights = drawSpeakers(a4ViewHost, time, pose.angle);
     a4ViewHost.spellFx.update(g, ht, witchHeight(w, t) + 0.6 + a4ViewHost.rideOff);
     const speedForMagic=Math.hypot(w.vx,w.vz);

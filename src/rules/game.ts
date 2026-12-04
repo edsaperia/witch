@@ -16,7 +16,7 @@ import { beatAt, knockdownTempo, newBeatClock, tempoRate, timeAt, type BeatClock
 import { cameraPose, newCamera, stepCamera, type CameraPose, type CameraState, type CoastView } from "./camera";
 import { legendCircleNear } from "./legendCircle";
 import { MAX_STEP, newClock, type Clock } from "./clock";
-import { guardsHome, healBy, heldByCombat, keepsToCircle, napping, spawnCreatures, stepCreaturesNear, stepNotice, wanderRange, type Creature, type NapRules } from "./creatures";
+import { arenaHolds, guardsHome, healBy, heldByCombat, keepsToCircle, napping, spawnCreatures, stepCreaturesNear, stepNotice, wanderRange, type Creature, type NapRules } from "./creatures";
 import { Forest } from "./forest";
 import { inviteCreature, leashPoint, newLeash, type LeashControls, type LeashEvent, type LeashState } from "./leash";
 import { stepTravel } from "./travel";
@@ -84,7 +84,7 @@ import { newWitch, seaward, stepWitch, witchHeight, type Intent, type WitchState
 import { deckOf, onTreehouse } from "./treehouse";
 import { homeDown, startPartyOver, stepPartyOver, stepWorldAsleep, worldAsleep, type PartyOver } from "./partyOver";
 import { stepWin, winFlare, won, type WinState } from "./win";
-import { newChallenge, spawnPack, stepChallenge, stepReveal, type ChallengeState } from "./challenge";
+import { newChallenge, spawnPack, stepChallenge, stepReveal, type ChallengeState } from "./challenge"; import { emptyIsland, emptyMap } from "./emptyIsland";
 import { stepStatues, stepStatueWalk } from "./challengeStatues";
 import { stepWonAway } from "./wonKeepAway";
 import { hasBroom, hasInvites, type Kit } from "./kit";
@@ -334,14 +334,14 @@ export function newWitchPlayer(id: number, x: number, z: number, t: Tuning, seat
   return { id, body: { ...newWitch(x, z), seated, ...(t.treehouse.deck?.on ? { perch: true } : {}) }, leash: newLeash(), spells: newSpells(t), dash: newDash(), cool: newCool(t.dash.cooldown), invites: newInvites(), health: newHealth(t), ko: null, hat: newHat() };
 }
 
-export function newGame(seed: number, tuning: Tuning, players = 1, ready?: MapPrep | ForestMap): Game {
+export function newGame(seed: number, tuning: Tuning, players = 1, ready?: MapPrep | ForestMap, empty = false): Game { // (empty: the Fight Arena's empty island, rules/emptyIsland.ts)
   fightFor({ tuning }); // (the last night's fight settings out: a night starts as a fresh page's)
   // (ready: the map made already for this seed and tuning (app/mapPrep.ts readyMap), or its heavy parts, made in a worker while the chart flew)
-  const map = !ready ? generateMap(seed, tuning) : Array.isArray((ready as MapPrep).neighbours) ? hydrateMap(seed, tuning, ready as MapPrep) : (ready as ForestMap);
+  const map = !ready ? generateMap(seed, tuning) : Array.isArray((ready as MapPrep).neighbours) ? hydrateMap(seed, tuning, ready as MapPrep) : (ready as ForestMap); if (empty) emptyMap(map);
   const witches = Array.from({ length: Math.max(1, players) }, (_, i) => newWitchPlayer(i, map.start.x + i * 2, map.start.z, tuning, !map.zoo?.layout));
   if (witches.length > 1) for (const W of witches) { W.time = 0; W.paused = false; W.pending = {}; }
-  const body = witches[0].body, creatures = spawnCreatures(map), forest = new Forest(map);
-  creatures.push(...spawnPack(map, creatures.length)); // (the challenge area's pack, after every other: rules/challenge.ts)
+  const body = witches[0].body, creatures = map.empty ? [] : spawnCreatures(map), forest = new Forest(map);
+  if (!map.empty) creatures.push(...spawnPack(map, creatures.length)); // (the challenge area's pack, after every other: rules/challenge.ts)
   // the night's set (Ed, 2026-10-11: "Each night should be a full set"; rules/musicSet.ts): its arc for the music (the tempo stays the
   // gameplay's: Ed, "tempo is set by the gameplay")
   const set = nightFor(map, seed);
@@ -362,11 +362,11 @@ export function newGame(seed: number, tuning: Tuning, players = 1, ready?: MapPr
   g.trunk = placeTrunk(map, forest, g.relics);
   // Home is its ring of speakers, each its own soundsystem in the fight (Ed, 2026-10-08; rules/speakers.ts).
   const C = tuning.combat;
-  map.dancefloor.speakers.forEach((p, i) => g.combat.sounds.set(speakerKey(i), { hp: C.speakerHealth, max: C.speakerHealth, x: p.x, z: p.z, radius: C.speakerRadius }));
+  if (!map.empty) map.dancefloor.speakers.forEach((p, i) => g.combat.sounds.set(speakerKey(i), { hp: C.speakerHealth, max: C.speakerHealth, x: p.x, z: p.z, radius: C.speakerRadius }));
   // The zoo (rules/zoo.ts; Ed, 2026-10-13: "Default state: calm"): every block's creatures calm, as a friendly area's (a legend's
   // quest done): wild, to be invited, but leaving her and her party be (its block bar changes it: rules/zooControls.ts).
   if (map.zoo) for (const [cx, cy] of map.cells) { const k = `${cx},${cy}`; g.friendly.add(k); for (const c of g.creatures) if (!c.boss && c.cell[0] === cx && c.cell[1] === cy) c.friendly = true; }
-  return g as Game;
+  return map.empty ? emptyIsland(g as Game) : g as Game;
 }
 
 /** The presses that happen once (not held): kept for the next step if a frame runs none. */
@@ -534,7 +534,7 @@ export function clearOfScenery(g: Game, x: number, z: number, body: WitchState =
   if (g.forest.treesNear(x, z, C.tree).some(p => near(p.x, p.z, C.tree))) return false;
   if (g.forest.decorNear(x, z, C.decor).some(p => near(p.x, p.z, C.decor))) return false;
   for (const [k, s] of g.combat.sounds) if (!isHomeKey(k) && near(s.x, s.z, C.sound)) return false; // (home's speakers: below)
-  if (g.map.zoo?.layout) return !(body.mode === "ground" && (onLake(g.map.bounds, x, z, lakeKnobs(g.tuning).pad) || g.map.bounds.fence?.stop(body.x, body.z, x, z))); // (the zoo: no speakers or treehouse, Ed 2026-10-26)
+  if (g.map.zoo?.layout || g.map.empty) return !(body.mode === "ground" && (onLake(g.map.bounds, x, z, lakeKnobs(g.tuning).pad) || g.map.bounds.fence?.stop(body.x, body.z, x, z))); // (the zoo: no speakers or treehouse, Ed 2026-10-26)
   if (g.map.dancefloor.speakers.some(p => near(p.x, p.z, C.speaker))) return false;
   if (body.mode === "ground" && onLake(g.map.bounds, x, z, lakeKnobs(g.tuning).pad)) return false; // (on foot, never onto a lake: rules/lakes.ts)
   if (body.mode === "ground" && g.map.bounds.fence?.stop(body.x, body.z, x, z)) return false; // (on foot, never over the zoo's fence)
@@ -884,7 +884,7 @@ function fixedStep(g: Game, controls: readonly Controls[], guestCatchUp: readonl
   stepDancefloor(g, wave);
   stepWin(g, dt); // (the end of the route: last of all, so the finale's dancers keep their places, rules/win.ts)
   stepChallenge(g); // (the challenge area: closed from last call, its happy pack unleashable, ready to cast: rules/challenge.ts)
-  stepWitchParty(g, motions.map(m => m.c), dt);
+  if (!g.map.empty) stepWitchParty(g, motions.map(m => m.c), dt); // (none on the Fight Arena's empty island)
   // Her hat's lasting spells where it lies (rules/hatSpells.ts: Bramble, Nursing, the Cyclone), after everything else has moved.
   for (const w of g.witches) stepHatSpells(g, w, hatsDown(w), dt, t);
   stepBeaches(g, motions, dt);
@@ -970,8 +970,8 @@ export function confusedAim(W: Witch, c: Controls, ht: number): Controls {
 /** Whether (x, z) is in a creature's area, for its fights (combat's world.inArea: its edge, chases past it, defending): a legend
  *  area and its pair as one (Ed, 2026-10-26: "for legends getting enraged, and also for animals attacking and defending, the
  *  adjacent areas should count as one"; map.sameArea). */
-export const creatureInArea = (map: ForestMap) => (c: { cell: readonly [number, number] }, x: number, z: number): boolean => {
-  const k = map.cellSafe(x, z).cell;
+export const creatureInArea = (map: ForestMap) => (c: { cell: readonly [number, number]; id?: number }, x: number, z: number): boolean => {
+  const own = arenaHolds(map, c, x, z); if (own !== null) return own; const k = map.cellSafe(x, z).cell; // (the Fight Arena's pack: by its outline, rules/arenaArea.ts)
   return (k[0] === c.cell[0] && k[1] === c.cell[1]) || (!!map.sameArea && map.sameArea(k, c.cell as [number, number]));
 };
 
