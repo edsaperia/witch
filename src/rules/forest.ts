@@ -470,7 +470,7 @@ export class Forest {
   private chunk<T>(cache: Map<string, T[]>, make: (ci: number, cj: number) => T[], ci: number, cj: number): T[] {
     const k = ci + "," + cj;
     let c = cache.get(k);
-    if (!c) { const t0 = performance.now(); c = make(ci, cj); this.buildMs += performance.now() - t0; cache.set(k, c); }
+    if (!c) { const t0 = performance.now(); c = this.map.empty ? [] : make(ci, cj); this.buildMs += performance.now() - t0; cache.set(k, c); } // (the Fight Arena's empty island grows nothing: rules/emptyIsland.ts)
     return c;
   }
   /** What's within `radius` (a box) of (x, z); `reach`: how far a chunk's things can stray out of it
@@ -581,7 +581,7 @@ export class Forest {
   private featuresOf(cx: number, cy: number): WallFeatures {
     const k = cx + "," + cy;
     let f = this.wallFeatureCache.get(k);
-    if (!f) { const t0 = performance.now(); f = wallFeatures(this.map, cx, cy); this.buildMs += performance.now() - t0; this.wallFeatureCache.set(k, f); }
+    if (!f) { const t0 = performance.now(); f = this.map.empty ? { walls: [], beds: [] } : wallFeatures(this.map, cx, cy); this.buildMs += performance.now() - t0; this.wallFeatureCache.set(k, f); }
     return f;
   }
   wallsNear(x: number, z: number, radius: number): Plant[] { return this.features(x, z, radius, f => f.walls); }
@@ -589,11 +589,13 @@ export class Forest {
   bedsNear(x: number, z: number, radius: number): Plant[] { return this.features(x, z, radius, f => f.beds); }
   /** The rim kit's pieces round the legends' clearings within a square of half-size `radius` round (x, z). */
   rimNear(x: number, z: number, radius: number): Plant[] {
+    if (this.map.empty) return [];
     return legendRim(this.map).filter(p => Math.abs(p.x - x) <= radius && Math.abs(p.z - z) <= radius);
   }
   /** Set pieces near a point: each stands in its area's clearing, a little north of the centre. */
   setPiecesNear(x: number, z: number, radius: number): Plant[] {
     const m = this.map, A = m.areaSize, out: Plant[] = [];
+    if (m.empty) return out;
     for (let cy = Math.floor((z - radius) / A) - 1; cy <= Math.floor((z + radius) / A) + 1; cy++)
       for (let cx = Math.floor((x - radius) / A) - 1; cx <= Math.floor((x + radius) / A) + 1; cx++) {
         const s = m.setPieceSpot(cx, cy); // none at home, nor where it can't keep clear of the gameplay

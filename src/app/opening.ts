@@ -42,6 +42,6 @@ export function sailLandsInBed(params: URLSearchParams, tuning: { opening?: { be
  *  cover). `link` is the page's link as it came, before the boot adds its own ?seed=. */
 export function opensInBedroom(link: URLSearchParams, tuning: { opening?: { bedroom?: boolean } }): boolean {
   if (openingWay(link, tuning) !== "bedroom") return false;
-  for (const k of ["arrive", "bot", "zoo"]) if (link.has(k)) return false;
+  for (const k of ["arrive", "bot", "zoo", "fight"]) if (link.has(k)) return false; // (the Fight Arena: an empty island, no bedroom: rules/emptyIsland.ts)
   return link.get("creator") !== "0";
 }

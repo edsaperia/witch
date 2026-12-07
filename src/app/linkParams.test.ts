@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TUNING } from "../rules/tuning";
 import { FORGOTTEN_KEYS, islandFromLink, tuningFromLink, worldFromLink } from "./linkParams";
 import { SLOT_INDEX } from "./saveSlots";
+import { planBlock } from "../rules/musicPlan";
 
 /** A browser's localStorage, as Ed's was: the world and the fight remembered from an earlier load. */
 function fakeStorage(items: Record<string, string>) {
@@ -99,5 +100,19 @@ describe("each load's tuning is its own (docs/plans/sail-without-reload.md)", ()
     expect(TUNING.leyLines.pulseSpeed).toBe(pulse); expect(TUNING.music.volume).toBe(vol);
     const b = tuningFromLink(new URLSearchParams("")).tuning;
     expect(b.leyLines.pulseSpeed).toBe(pulse); expect(b.music.volume).toBe(vol); expect(b.partyObjects.generated).toBe(TUNING.partyObjects.generated);
+  });
+});
+
+describe("the Fight Arena's plain beat (Ed, 2026-11-30: \"A plain beat\")", () => {
+  it("?fight= plays the arena's kick alone, unless ?music= picks something; ?arena= and the game as ever", () => {
+    vi.stubGlobal("localStorage", fakeStorage({}).store);
+    const cue = (link: string) => tuningFromLink(new URLSearchParams(link)).musicCue;
+    const fight = cue("fight=7");
+    expect(fight?.forceSection).toBe("arenaBeat");
+    expect(planBlock(tuningFromLink(new URLSearchParams("fight=7")).musicStyle, fight!, 40).section).toBe("arenaBeat");
+    expect(cue("fight=7&music=drop")?.forceSection).toBe("drop");
+    expect(cue("fight=7&music=live")?.forceSection).toBe("arenaBeat"); // (?music=live: how it plays, not what)
+    expect(cue("fight=7&arena=wolf*3")).toBeUndefined();
+    expect(cue("")).toBeUndefined();
   });
 });

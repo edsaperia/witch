@@ -6,7 +6,7 @@ import { Forest } from './forest';
 import { TUNING } from './tuning';
 import { smallWorldTuning } from '../test/worlds';
 import { HeightField } from '../render/height';
-import { HeightSamples, arrivalHills, heightPrepProblem, rememberHeightPrep } from './heightSamples';
+import { HeightSamples, arrivalHills, heightPrepProblem, rememberHeightPrep, stumpPlateau } from './heightSamples';
 
 const hash = (samples: unknown) => createHash('sha256').update(new Uint8Array((samples as Uint16Array).buffer)).digest('hex');
 const tuning = (island: string) => ({ ...TUNING, map: { ...TUNING.map!, island, islandAreas: 10, world: 0 } });
@@ -71,4 +71,22 @@ it('rejects incomplete or nonfinite height payloads instead of trusting a cached
   expect(heightPrepProblem(prep)).toBe('height sample values');
   prep.state.half = new Uint16Array(1);
   expect(heightPrepProblem(prep)).toBe('height half');
+});
+
+it("the Fight Arena's ground: the hills flat round its stump as a real great stump's, nothing else levelled, and the map's again after", () => {
+  // (Ed, 2026-11-30: "have the 'rolling hills' shader active in the arena, flat around the creature area", "As a real great stump's area")
+  const map = generateMap(123, tuning('home')), H = arrivalHills(map.tuning), field = new HeightSamples(map, new Forest(map), H, DataUtils);
+  const d = map.dancefloor, spot = { x: d.x + d.radius + 30, z: d.z + 10 };
+  for (const _ of field.fillSteps(spot.x, spot.z)) { /* prepare */ }
+  const before = hash(field.snapshot(H).state.half), r = stumpPlateau(map.tuning);
+  field.setArena(spot);
+  const ring = (rad: number) => Array.from({ length: 24 }, (_, k) => field.heightAt(spot.x + Math.cos(k * Math.PI / 12) * rad, spot.z + Math.sin(k * Math.PI / 12) * rad));
+  const flat = [field.heightAt(spot.x, spot.z), ...ring(r * 0.5), ...ring(r - 3)];
+  expect(Math.max(...flat) - Math.min(...flat)).toBeLessThan(0.15); // (level across the stump's plateau)
+  const out = ring(r + 120);
+  expect(Math.max(...out) - Math.min(...out)).toBeGreaterThan(1); // (rolling beyond it)
+  expect(hash(field.snapshot(H).state.half)).not.toBe(before);
+  field.setArena(spot); // (the same spot again: nothing made afresh)
+  field.setArena(null);
+  expect(hash(field.snapshot(H).state.half)).toBe(before);
 });
