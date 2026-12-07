@@ -91,7 +91,7 @@ For the builders, the smoke and bench runs, the repro link and the arenas.
 | switch | does | since | read in |
 |---|---|---|---|
 | `all` | With ?zoo, every island counts as found (the map's see-all); on the sea chart page, every island is shown. | 2026-10-11 | app/chartPage.ts, app/linkParams.ts |
-| `arena=wolf*4@2,beetle*3` | A fight below the dancefloor, no waves; J sets it up again. | 2026-10-07 | app/gameParams.ts |
+| `arena=wolf*4@2,beetle*3` | A fight below the dancefloor, no waves; J sets it up again. | 2026-10-07 | app/gameParams.ts, app/linkParams.ts, rules/emptyIsland.ts |
 | `artdelay=<s>` | Each area type's trees drawn ahead of need held back to land one every that many seconds, to watch the loading mist roll away. | 2026-10-24 | app/viewParams.ts |
 | `at=<x>,<z>` | The repro link: she starts at this spot (in the treetops with mode=treetop). | 2026-10-14 | app/repro.ts |
 | `attack=<attack as JSON>` | The Fight Arena or a debug arena tries this attack (an attack spec, as JSON) on its pack. | 2026-10-27 | app/fightArena.ts, app/gameParams.ts |
@@ -104,7 +104,7 @@ For the builders, the smoke and bench runs, the repro link and the arenas.
 | `decide` | Opens Ed's decisions panel (F2 too). | 2026-10-06 | main.ts, ui/decide.ts |
 | `decor=0` | The treehouse rooms without their decoration. | 2026-10-23 | render/houseDecor.ts |
 | `dream=won:<kind>:<item>` / `dream=lost:<kind>:<item>` | Her dream of a loaned find over the night, at once, for a look at it. | 2026-10-24 | main.ts |
-| `fight` / `fight=<seed>` | The Fight Arena: straight into a fight with a seeded pack (a new seed when blank). | 2026-10-27 | app/fightArena.ts, app/gameParams.ts |
+| `fight` / `fight=<seed>` | The Fight Arena: straight into a fight with a seeded pack (a new seed when blank). | 2026-10-27 | app/fightArena.ts, app/gameParams.ts, app/linkParams.ts, rules/emptyIsland.ts |
 | `found=<kind>,…` | These islands count as found for this load, whatever the browser's save says (the repro link). | 2026-10-14 | app/linkParams.ts, app/renamedLink.ts |
 | `framecheck=1` / `framecheck=quick` / `framecheck=quick,sail` | The frame check: a throwaway game on the bench's seed and start driven through fixed scenes (the decks, a ground flight, a wave fight, the treehouse) at a fixed 1/60 s, then a sail in real time (the map table's sea chart, its flight to raven, the dive, the wake-up and the take-off from the treehouse), every frame drawn and timed on this machine's real renderer (frame, CPU and GPU ms as median, p95 and worst; draw calls, triangles, the quality rung, the GPU's name), shown with a Copy button; quick: half a second a scene; a scene's id after a comma (decks, ground-flight, wave-fight, treehouse, sail) runs only the scenes named. Her settings are read, nothing of hers is written. The pause page's Frame check button opens it in a frame over the paused game. *Decision: Ed, 2026-11-15: "And have 8 be a button on the right side pause menu" (8, the coordinator's: a frame-time check he can run on his own machine)..* | 2026-11-15 | app/frameCheck.ts, platform/storageScope.ts |
 | `furniture=0` | The treehouse rooms without their furniture. | 2026-10-23 | render/houseFurniture.ts |

@@ -13,9 +13,11 @@ import type { Level } from "../rules/creatures";
 import { STEP, type Game } from "../rules/game";
 import { FightPanel } from "../ui/fightArena";
 import { AttackLibrary } from "./attackLibrary";
-import { fightOutline } from "../rules/fightOutline";
+import { fightOutline, type FightOutline } from "../rules/fightOutline";
+import { arenaArea } from "../rules/arenaArea";
 import { setFightArena, type FightArenaLook } from "../render/view/fightNull";
 import type { View } from "../render/view";
+import { localStore } from "../platform/storageScope";
 
 /** How fast the fight runs (the panel's 1×, ½×, ¼× and pause), and frames asked for one at a time while paused. */
 export const fightSpeed = { value: 1, steps: 0 };
@@ -41,6 +43,14 @@ export function formSchema(): Schema {
   for (const ev of Object.values(attack.properties?.on?.properties ?? {})) if (ev.items?.properties) ev.items.properties.attack = child;
   return (FORM = { $defs: { attack }, $ref: "#/$defs/attack" });
 }
+
+/** The panel folded to its title row or not (Ed, 2026-12-01: "Button folds it to its title"), remembered on this browser for the
+ *  arena (a store refused: for this page). */
+export const FOLD_KEY = "witch.fightArena.fold";
+const panelFold = {
+  get(): boolean { try { return localStore()?.getItem(FOLD_KEY) === "1"; } catch { return false; } },
+  set(folded: boolean): void { try { localStore()?.setItem(FOLD_KEY, folded ? "1" : "0"); } catch { /* (storage refused: this page only, ui/fightArena.ts) */ } },
+};
 
 /** A seed for a new fight (the pause page's button). */
 export const newFightSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
@@ -69,8 +79,9 @@ export function startFight(game: Game, params: URLSearchParams): () => void {
   /** The pack given the attack (the grammar's engine, rules/arena.ts arenaAttack: what was wrong or changed comes back), or its own. */
   const arm = () => { armed = attack ? arenaAttack(game, serialiseAttack(attack)) : []; if (!attack) for (const id of game.arena?.ids ?? []) game.creatures[id].spell = undefined; };
   const put = () => {
-    setupArena(game, spec, { wildOnly: true });
-    look = arenaLook(game, seed);
+    setupArena(game, spec, { wildOnly: true, aloft: true }); // (she starts up in the treetops over its stump: Ed, 2026-11-30)
+    const l = arenaLook(game, seed);
+    look = l; game.map.arenaArea = arenaArea(game.arena?.ids ?? [], l.x, l.z, l.outline); // (the pack's area: the outline, rules/arenaArea.ts)
     arm();
     game.party.paused = true;
     watch.reset();
@@ -122,22 +133,24 @@ export function startFight(game: Game, params: URLSearchParams): () => void {
     toggleFav: (name: string) => { library.toggleFav(name); },
     exportJson: (name?: string) => library.exportJson(name),
     importJson: (text: string) => library.importJson(text, { seed, pack: spec }),
+    folded: panelFold,
   };
   if (panel) panel.host = host; else panel = new FightPanel(host);
   panel.draw();
   const again = (e: KeyboardEvent) => { if (e.code === "KeyJ" && !e.repeat) put(); };
   window.addEventListener("keydown", again);
-  return () => { window.removeEventListener("keydown", again); if (night === game) { night = null; look = null; } };
+  return () => { window.removeEventListener("keydown", again); game.map.arenaArea = undefined; if (night === game) { night = null; look = null; } };
 }
 
-/** Where the arena is drawn (render/view/fightNull.ts; Ed, 2026-11-30): round the fight's middle (her and the pack where they start),
- *  its edge an area's outline from the fight's seed (rules/fightOutline.ts), clear for 20 m past the furthest of them. */
-function arenaLook(g: Game, seed: number): FightArenaLook {
+/** Where the arena is drawn (render/view/fightNull.ts; Ed, 2026-11-30): round the fight's middle, its great stump (she starts above
+ *  it, the pack beside it: rules/arena.ts setupArena), its edge an area's outline from the fight's seed (rules/fightOutline.ts), clear
+ *  for 20 m past the furthest of them; and the pack's kinds, for its stump (render/view/fightStump.ts). */
+function arenaLook(g: Game, seed: number): FightArenaLook & { outline: FightOutline } {
   const pack = (g.arena?.ids ?? []).map(id => g.creatures[id]).filter(c => c && !c.gone);
-  const px = pack.length ? pack.reduce((s, c) => s + c.x, 0) / pack.length : g.witch.x, pz = pack.length ? pack.reduce((s, c) => s + c.z, 0) / pack.length : g.witch.z;
-  const x = (g.witch.x + px) / 2, z = (g.witch.z + pz) / 2;
+  const { x, z } = g.witch; // (she starts at its middle, aloft: setupArena's `aloft`)
   const room = 20 + Math.max(Math.hypot(g.witch.x - x, g.witch.z - z), ...pack.map(c => Math.hypot(c.x - x, c.z - z)));
-  return { x, z, points: fightOutline(seed, g.tuning, room, g.tuning.borders.step).points };
+  const outline = fightOutline(seed, g.tuning, room, g.tuning.borders.step);
+  return { x, z, points: outline.points, kinds: [...new Set(pack.map(c => c.species))], outline };
 }
 
 /** Each drawn frame (main.ts): the arena's null ground on `view` (render/view/fightNull.ts), the telegraphs watched, and, with the

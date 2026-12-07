@@ -15,6 +15,9 @@ export interface FightOutline {
   points: Float32Array;
   /** The area's cell in its partition (which one of the seed's areas it is). */
   cell: readonly [number, number];
+  /** What the outline holds, as a grid (rules/arenaArea.ts: the pack's area is the outline): `n` × `n` cells `step` m apart, the
+   *  first at (-R, -R) m from the fight's middle, 1 inside (the area joined to the middle, its holes filled), 0 outside. */
+  grid: { R: number; step: number; n: number; inside: Uint8Array };
 }
 
 /** The outline of an area for the fight with seed `seed`: the first of the seed's areas (along a row of cells) that holds a circle of
@@ -60,7 +63,9 @@ export function fightOutline(seed: number, tuning: OutlineTuning, room: number, 
       if (ii < 0 || jj < 0 || ii >= n || jj >= n || outside[jj * n + ii]) { pts.push(at(i) + di * step * 0.5, at(j) + dj * step * 0.5); }
     }
   }
-  return { points: Float32Array.from(pts), cell: [cx, cy] };
+  const held = new Uint8Array(n * n);
+  for (let k = 0; k < n * n; k++) held[k] = outside[k] ? 0 : 1;
+  return { points: Float32Array.from(pts), cell: [cx, cy], grid: { R, step, n, inside: held } };
 }
 
 /** The cells reached from (i, j) through cells where `ok` holds, 4-connected; from (-1, -1): from every edge cell where it holds. */

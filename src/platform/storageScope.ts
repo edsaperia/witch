@@ -62,6 +62,12 @@ export const FRAME_CHECK_KEY = "witch.framecheck";
 export const FRAME_CHECK_READS = ["witch.settings", "witch.player", "witch.shake", "witch.volume", "witch.ladder"] as const; // (not her key bindings: the sail presses the default keys)
 /** The link's frame check switch (?framecheck=1, or =quick; not =0). */
 export const frameCheckLink = (search: string): boolean => { const v = new URLSearchParams(search).get("framecheck"); return v !== null && v !== "0"; };
+/** The Fight Arena's stores (Ed, 2026-12-01: the arena never writes her save; app/fightArena.ts, rules/emptyIsland.ts): ?fight= (not
+ *  the debug ?arena=) reads everything this browser keeps (her look, her settings), but writes through only its own keys (the attack
+ *  library, the panel's fold); every other write stays in this page's memory, and it has no IndexedDB (no saved night read or written). */
+export const FIGHT_WRITES = ["witch.fightArena.library", "witch.fightArena.fold"] as const;
+/** The link's Fight Arena switch. */
+export const fightArenaLink = (search: string): boolean => { const p = new URLSearchParams(search); return p.has("fight") && !p.has("arena"); };
 /** A Storage over `real` that reads through for the keys under `reads` and writes through only for `writes`; all else in memory. */
 export class OverlayStorage extends MemoryStorage {
   constructor(private readonly real: Storage | null, private readonly reads: readonly string[], private readonly writes: readonly string[]) { super(); }
@@ -133,6 +139,10 @@ export function makeStorageScope(env: ScopeEnv): StorageScope {
   const link = freshLink(env.search);
   if (frameCheckLink(env.search)) { // (before ?fresh: a frame check never begins or wipes a fresh game)
     const local = new OverlayStorage(tryGet(env.local), FRAME_CHECK_READS, [FRAME_CHECK_KEY]) as unknown as Storage, session = new MemoryStorage() as unknown as Storage;
+    return { fresh: null, began: false, local: () => local, session: () => session, idb: () => undefined };
+  }
+  if (fightArenaLink(env.search)) { // (before ?fresh: the arena never begins or wipes a fresh game either)
+    const local = new OverlayStorage(tryGet(env.local), [""], FIGHT_WRITES) as unknown as Storage, session = new MemoryStorage() as unknown as Storage;
     return { fresh: null, began: false, local: () => local, session: () => session, idb: () => undefined };
   }
   if (link === null) return { fresh: null, began: false, local: () => tryGet(env.local), session: () => tryGet(env.session), idb: () => tryGet(env.idb) ?? undefined };

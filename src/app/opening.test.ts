@@ -42,7 +42,7 @@ describe("the first load waking in her bedroom", () => {
     expect(opensInBedroom(link(""), TUNING)).toBe(true);
     expect(opensInBedroom(link("quick=1"), TUNING)).toBe(true);
     expect(opensInBedroom(link("opening=old"), TUNING)).toBe(false);
-    for (const q of ["creator=0", "arrive=1", "bot=skilled", "zoo"]) expect(opensInBedroom(link(q), TUNING)).toBe(false);
+    for (const q of ["creator=0", "arrive=1", "bot=skilled", "zoo", "fight=7"]) expect(opensInBedroom(link(q), TUNING)).toBe(false); // (fight: the Fight Arena's empty island has no bedroom)
   });
 
   it("wakes her in her bedroom on a link naming its night too (Ed, 2026-10-25, on ?seed=497831: \"it should be loading straight to her bedroom in the treehouse, not the character creation screen\")", () => {

@@ -21,6 +21,7 @@ import { stateOf } from "./creatureStates";
 import type { WitchState } from "./witch";
 import type { Pinned } from "./partyLegend";
 import { CUT_BOUND, pastCut, stumpCutOf } from "./stumps";
+import { ARENA_STONE } from "./arenaArea";
 
 const keyOf = (c: Cell) => `${c[0]},${c[1]}`;
 
@@ -92,9 +93,10 @@ const stackOrder = (a: StackEntry, b: StackEntry) => (+isBaby(a) - +isBaby(b)) |
  *  ground: g.loose), home, a ruined one, or with the stacks off. */
 export function stoneStack(g: Game, key: string): StackEntry[] {
   if (!castOn(g.tuning) || !stoneOpen(g, key)) return [];
-  const out: StackEntry[] = [], own = g.byArea?.get(key) ?? g.creatures;
+  const arena = key === ARENA_STONE ? g.map.arenaArea : undefined; // (the Fight Arena's stump: its pack's, rules/arenaArea.ts)
+  const out: StackEntry[] = [], own = arena ? g.creatures : g.byArea?.get(key) ?? g.creatures;
   for (const c of own) {
-    if (keyOf(c.cell) !== key || !inStack(c)) continue;
+    if ((arena ? !arena.ids.has(c.id) : keyOf(c.cell) !== key) || !inStack(c)) continue;
     out.push({ id: c.id, level: c.boss ? LEGEND : c.level, friend: stackFriend(c), legend: !!c.boss });
   }
   const hostiles = out.filter(hostileSigil);

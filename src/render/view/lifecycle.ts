@@ -127,7 +127,7 @@ export function* build(a4ViewHost: View, a4PrivateHost: ViewInternals, a4SharedH
     bridgeNativeObject(a4PrivateHost.trail.mesh,"flightTrail");
     bridgeNativeObject(a4ViewHost.spellFx.trail,"broomSpark");
     // The dancefloor's speakers: their batch comes with their art (drawSpeakers).
-    a4ViewHost.assets.speakerArt();
+    if (!game.map.empty) a4ViewHost.assets.speakerArt(); // (none on the Fight Arena's empty island)
     a4ViewHost.propBatch = new SpriteBatch(a4ViewHost.assets.props, a4ViewHost.mpp, { fade: true }).name("props");
     // Berries: a small shiny dark-red berry, drawn here (a highlight upper left, a darker side),
     // always drawn (gameplay), unlit so it reads at night; its halo and glints are in leash.ts.
@@ -210,7 +210,8 @@ export async function prepare(a4ViewHost: View, a4PrivateHost: ViewInternals, a4
     a4PrivateHost.mistStartClear = !o.sail; // (a load's: drawn under its loading screen; a sail's: misted till drawn)
     a4PrivateHost.makeLoadingMist();
     a4PrivateHost.coastAhead();
-    { // tonight's own trees, if drawn ahead and kept (app/landingBake.ts), for the swap before she sees the island (retype)
+    const empty = !!a4ViewHost.game.map.empty; // (the Fight Arena's empty island, rules/emptyIsland.ts: none of the island's art asked for or waited on)
+    if (!empty) { // tonight's own trees, if drawn ahead and kept (app/landingBake.ts), for the swap before she sees the island (retype)
       const m = a4ViewHost.game.map, types = new Set<number>();
       for (let y = m.first; y < m.first + m.n; y++) for (let x = m.first; x < m.first + m.n; x++) types.add(m.typeOf(x, y));
       a4ViewHost.assets.tonight(types);
@@ -221,7 +222,7 @@ export async function prepare(a4ViewHost: View, a4PrivateHost: ViewInternals, a4
     // By the treehouse, where she wakes and sits at her decks (Ed, 2026-10-24, the loading mist: "If loading starts with areas
     // closer to the treehouse, this will look fine"): each type by its nearest area to the house; a sail's, to the dive's view.
     const m = a4ViewHost.game.map, h = m.treehouse, near = new Map<number, number>();
-    for (let y = m.first; y < m.first + m.n; y++) for (let x = m.first; x < m.first + m.n; x++) {
+    if (!empty) for (let y = m.first; y < m.first + m.n; y++) for (let x = m.first; x < m.first + m.n; x++) {
       if (x === m.centreCell[0] && y === m.centreCell[1]) continue;
       const s = m.siteOf(x, y), t = m.typeOf(x, y), d = o.dive ? o.dive(s.x, s.z) : Math.hypot(s.x - h.x, s.z - h.z);
       if (!(near.get(t)! <= d)) near.set(t, d);
@@ -257,7 +258,7 @@ export async function prepare(a4ViewHost: View, a4PrivateHost: ViewInternals, a4
       performance.mark("witch:prep-track");
       return;
     }
-    const tufts = a4PrivateHost.bakeTufts(tuftOrder); // (waited for below: the start shows them)
+    const tufts = empty ? Promise.resolve() : a4PrivateHost.bakeTufts(tuftOrder); // (waited for below: the start shows them)
     await runSliced(a4PrivateHost.warmSteps(), "warm"); // (the first frame's own lazy work made ahead, a slice at a time)
     performance.mark("witch:prep-warm");
     a4ViewHost.render(0, false);
@@ -273,13 +274,14 @@ export async function prepare(a4ViewHost: View, a4PrivateHost: ViewInternals, a4
         void a4PrivateHost.buildHome(homeEpoch).catch(e => { console.error("the house's start after a sail went wrong", e); }).finally(() => { if (homeEpoch === a4PrivateHost.shaderEpoch) { a4ViewHost.homeDone = true; performance.mark('landing:house-complete'); } });
         a4PrivateHost.askIsland(near); void a4PrivateHost.islandAhead(near); a4PrivateHost.islandFaces(near); void tufts; return;
       }
-    } else await a4ViewHost.assets.homeArt(); // initial boot still waits for all home art
+    } else if (!empty) await a4ViewHost.assets.homeArt(); // initial boot still waits for all home art
+    else while (!a4ViewHost.assets.home.witch) { a4ViewHost.assets.work(50); await nextFrame(); } // (the empty island: only her own)
     performance.mark("witch:prep-home");
     // The house's rooms made now, under the loading screen (Ed, 2026-11-04: "why don't we do this during the loading screen"): its
     // floor, every piece of furniture in every state, the rooms' dressing and the Workshop's pictures, asked once the Ent's art is in
     // (its anchors set their pitch) and made into their meshes before the compile below uploads their textures; so the first time
     // she's in the house nothing's made. Kept across nights (HouseRoomsView.reset), so the bed's next night and a visit find it made.
-    const house = a4ViewHost.houseRooms?.preload(a4ViewHost);
+    const house = empty ? undefined : a4ViewHost.houseRooms?.preload(a4ViewHost);
     // And the island's own, every area type's trees and every look its creatures can wear (Ed, 2026-11-05: "Load the trees, creature
     // art, and coast and lakes, during the loading screen."; but "Skip the animal faces": islandFaces, below): waited for here, so
     // nothing on the island pops in after the screen fades (a sail's asked for, not waited for: below).
@@ -287,7 +289,7 @@ export async function prepare(a4ViewHost: View, a4PrivateHost: ViewInternals, a4
     // And the forest the telescope sees from the crow's nest (Ed, 2026-11-12: "Just after waking, I look through the telescope and I
     // see missing trees - I think these should be loaded during the loading screen"): its trees' chunks made on the page's thread a
     // slice a frame while the art workers draw the island, so it mostly costs no extra time (render/view/scenery.ts).
-    const scope = o.sail ? null : runSliced(telescopeWarmSteps(a4ViewHost), "scope");
+    const scope = o.sail || empty ? null : runSliced(telescopeWarmSteps(a4ViewHost), "scope");
     await a4ViewHost.assets.whenIdle(true); // (what the view asked for as needed now)
     if (!o.sail) await island;
     performance.mark("witch:prep-idle");
@@ -335,16 +337,17 @@ export function stumpSpecs(a4ViewHost: View, _a4PrivateHost: ViewInternals, _a4S
 
 export function islandAhead(a4ViewHost: View, a4PrivateHost: ViewInternals, _a4SharedHost: ViewShared, near: Map<number, number>, dive: NonNullable<Parameters<View["islandAhead"]>[1]>): Promise<void> {
     const g = a4ViewHost.game;
-    if (a4ViewHost.quick || g.map.zoo?.layout) return Promise.resolve();
+    if (a4ViewHost.quick || g.map.zoo?.layout || g.map.empty) return Promise.resolve();
     const needs = islandNeeds(g.map, near), looks = { legendNap: !!g.tuning.wildLegends.seen?.nap, coast: !!beachOf(g.map.bounds, g.tuning), beachDecor: !!g.tuning.beach?.decor?.on, lakes: !!g.map.bounds.lakes, stumps: a4PrivateHost.stumpSpecs(near), dive };
     return a4ViewHost.assets.whenAsked(() => askIslandArt(a4ViewHost.assets, needs, looks)).then(() => { performance.mark("witch:prep-island"); });
   }
 
-export function islandFaces(a4ViewHost: View, _a4PrivateHost: ViewInternals, _a4SharedHost: ViewShared, near: Map<number, number>): void { const g = a4ViewHost.game; if (!a4ViewHost.quick && !g.map.zoo?.layout) askIslandFaces(a4ViewHost.assets, islandNeeds(g.map, near)); }
+export function islandFaces(a4ViewHost: View, _a4PrivateHost: ViewInternals, _a4SharedHost: ViewShared, near: Map<number, number>): void { const g = a4ViewHost.game; if (!a4ViewHost.quick && !g.map.zoo?.layout && !g.map.empty) askIslandFaces(a4ViewHost.assets, islandNeeds(g.map, near)); }
 
 export function coastAhead(a4ViewHost: View, _a4PrivateHost: ViewInternals, _a4SharedHost: ViewShared): void { const b = a4ViewHost.quick ? null : beachOf(a4ViewHost.game.map.bounds, a4ViewHost.game.tuning); if (b) a4ViewHost.ground.coastAhead(b); }
 
 export function askIsland(a4ViewHost: View, _a4PrivateHost: ViewInternals, _a4SharedHost: ViewShared, near: Map<number, number>): void {
+    if (a4ViewHost.game.map.empty) return; // (the Fight Arena's empty island: no legends, trees or island creatures; the pack's art as it's seen)
     // Each legend's carving (render/legendCarving.ts: 10-80 ms a kind) made in idle time now, not the first time she comes near one.
     warmCarvings(a4ViewHost.game.map.legendClearings.map(c => AREA_TYPES[a4ViewHost.game.map.typeOf(c.cell[0], c.cell[1])].creature));
     if (a4ViewHost.quick) return; // ?quick=1 (the CI smoke test): only what's needed, as it's needed

@@ -24,6 +24,7 @@ import { groundHeight } from "../height";
 import { SLOT, SLOTS, type Instances } from "./glyphs";
 import { asleepLegend, drawEmbers, legendShine, rankColour, rankKnobs, rankSize, sigilRankColour, standScale, stoneKnobs } from "./ranks";
 import { worldShown } from "./worldShown";
+import { ARENA_STONE } from "../../rules/arenaArea";
 
 /** Each stacked sigil's side as last drawn, and when it last turned (won over: Ed, 2026-10-29); its size times a pop as it flips to
  *  the friends' colour, swelling and settling over a third of a second (no flash: it's the colour that turns). */
@@ -189,8 +190,8 @@ export const upZ = (z: number, h: number): number => z + 0.3 + h * SPRITE_UNIFOR
 export const upY = (x: number, z: number, h: number): number => h * SPRITE_UNIFORMS.uUp.value.y + groundHeight(x, z) - groundHeight(x, upZ(z, h));
 
 export function drawStones(lv: LeashView, time: number, dot: number[]): void {
-  const g = lv.game, t = g.tuning, V = lv.stoneView, K = stoneKnobs(t), RK = rankKnobs(t), w = g.witch;
-  if (!t.leash.ranks?.on || !worldShown(lv)) return; // (and not in the Fight Arena: render/leash/worldShown.ts)
+  const g = lv.game, t = g.tuning, V = lv.stoneView, K = stoneKnobs(t), RK = rankKnobs(t), w = g.witch, world = worldShown(lv); // (world: not the Fight Arena, render/leash/worldShown.ts: there only its own stump's column, render/view/fightStump.ts)
+  if (!t.leash.ranks?.on) return;
   const sizeOf = (lvl: number) => columnSigilSize(t, lvl), notes = notesSlot(lv);
   const sigil = (id: number, level: number, x: number, y: number, z: number, size: number, alpha: number, c: [number, number, number]) => columnSigil(lv, time, dot, id, level, x, y, z, size, alpha, c);
   const shown = new Set<string>();
@@ -198,7 +199,7 @@ export function drawStones(lv: LeashView, time: number, dot: number[]): void {
   const W0 = g.witches?.[0];
   const castKey = W0 ? castingStone(g, W0)?.key : undefined;
   for (const st of lv.stones) {
-    if (!castOn(t) || !stoneOpen(g, st.key)) continue;
+    if (!castOn(t) || !stoneOpen(g, st.key) || (!world && st.key !== ARENA_STONE)) continue;
     const items = stoneStack(g, st.key);
     const vis = smooth((K.range - Math.hypot(st.x - w.x, st.z - w.z)) / Math.max(1, K.fade));
     if (vis > 0.01 && items.length) {
@@ -208,8 +209,7 @@ export function drawStones(lv: LeashView, time: number, dot: number[]): void {
       items.forEach((it, i) => { const h = st.top + P[i].y; sigil(it.id, it.level, st.x, upY(st.x, st.z, h), upZ(st.z, h), P[i].size * flipPop(it.id, it.friend, time), vis, sigilRankColour(t, it.level, it.friend, asleepLegend(g.creatures[it.id]))); });
     }
     if (items.some(hostileSigil)) continue;
-    const { x: sx, z: sz } = castSpot(st, t), colour = hue(time * 0.25);
-    const stump = !!t.runeMarkers.stump?.on;
+    const { x: sx, z: sz } = castSpot(st, t), colour = hue(time * 0.25), stump = !!t.runeMarkers.stump?.on;
     const on = stump ? (st.iconSize === undefined ? 0 : 1) : smooth((K.far - Math.hypot(w.x - sx, w.z - sz)) / Math.max(0.1, K.far - K.near));
     if (on <= 0.01) continue;
     const size = st.iconSize ?? K.size;
@@ -223,6 +223,7 @@ export function drawStones(lv: LeashView, time: number, dot: number[]): void {
     // Only the local cast target gets the hold prompt, even if several ready stumps are visible.
     if (castKey === st.key) V.notes = { x: sx, z: sz, size, on, casting: W0?.casting === st.key, here: true };
   }
+  if (!world) return;
   // The conversions: a stone's friend sigils newly loose, each from its slot in the stack (rules/game.ts, LooseSigil.from).
   const looseIds = new Set<number>();
   for (const p of g.loose ?? []) {
