@@ -46,8 +46,9 @@ source tools/release/chain.sh   # then: waitci <pr>   and   rel <N|next> "<title
   one PR's known red, as before); a fresh checkout of prototype; claims `claude/release-N` on the remote; stamps live
   changelog fragments still null; merges each head by SHA; combines the PRs' bench declarations and deletes the ones nothing reads any more, the released PRs' own and earlier
   releases' combined ones (`combine-bench.mjs`; `docs/notes/guardrails.md`);
-  checks the merged result (changed JSON parses, no conflict markers, `tsc`, `node tools/config/check.mjs`, inventory,
-  glossary); pushes; opens the release PR; starts `pubnow.sh` in the background and hands it the lock. Prints
+  rewrites the generated pages on the merged result (`node tools/config/regen.mjs`) and commits them; checks the merged
+  result (changed JSON parses, no conflict markers, `tsc`, `regen.mjs --check`, and the inventory, glossary, tables and link
+  switches strictly, as main checks them); pushes; opens the release PR; starts `pubnow.sh` in the background and hands it the lock. Prints
   `release PR #<n>` and the publish log's path.
 - **`pubnow.sh`**: publishes a release PR: waits for its build, fast-forwards prototype, opens and merges the
   publish-snapshot PR into `main`, waits for the deploy, checks the public `version.json` (asking the Pages publisher once
