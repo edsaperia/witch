@@ -2,7 +2,9 @@
 
 Witch is a new videogame by Ed Saperia (Ed, 2026-10-03). Witch is its codename; Coven Rush is the top candidate for the release name (Ed, 2026-11-11). Its design so far is `DESIGN.md`. Engine (Ed, 2026-10-03): prototype in Three.js in the browser, port to Godot once Ed is happy; so the game's state and rules live in `src/rules/` with no Three.js in them, and `src/render/` draws them. Anything else not yet decided: ask Ed rather than assume, and record his answers in the area's note (here only if every builder needs them).
 
-Work on Witch follows the shared rules in [edsaperia/dev-ops](https://github.com/edsaperia/dev-ops): `AGENTS.md`, `CONVENTIONS.md` and `claude/QUESTIONS-PAGE.md`. This file adds what is specific to Witch and wins where the two disagree.
+Work on Witch follows the shared rules in [edsaperia/dev-ops](https://github.com/edsaperia/dev-ops): `AGENTS.md` and `CONVENTIONS.md` (the questions page is retired: Ed works with the coordinator in its session, 2026-12-07). This file adds what is specific to Witch and wins where the two disagree.
+
+When this file describes the code differently from how it is, follow the code, say so, and fix this file in the same PR; when it is hard to tell which is right, ask Ed (a builder through its coordinator). Rules about how we work still win: see dev-ops AGENTS.md.
 
 ## Notes and glossary
 
