@@ -124,7 +124,7 @@ release_taken() { # $1: a number; sets TAKEN to why it is used, or to nothing
 }
 # A release PR still open means a chain (here or elsewhere) is mid-release, or one failed and needs a look.
 open_release_prs() {
-  gh api --paginate "$R/pulls?state=open&base=$BASE&per_page=100" --jq '.[] | select(.head.ref|test("^claude/release-")) | "#\(.number) (\(.head.ref))"'
+  gh api --paginate "$R/pulls?state=open&base=$BASE&per_page=100" --jq '.[] | select(.head.ref|test("^claude/release-[0-9]+$")) | "#\(.number) (\(.head.ref))"'
 }
 
 # --- The test merge: each item ("label=sha") merged in order onto <base>, in git's object store only (no checkout,
