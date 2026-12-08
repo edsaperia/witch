@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Witch: Fight Arena</title>
+  <!-- The Fight Arena's own address (Ed, 2026-12-04: "I'd like to be able to open edsaperia.github.io/witch/arena and it opens the
+       arena with a random battle"): /witch/arena (Pages adds the slash), /witch/pr-<n>/arena in a preview. It hands over at once to
+       the game's page with a new fight's link, as the pause page's ⚔ Fight arena does (app/fightArena.ts newFightSeed, fightLink):
+       ?fight=<a new seed>&creator=0, anything given to /arena (?pack=, ?attack=, a #) kept. The game's page is this one's folder's
+       parent, read from the path so it works with or without the slash. The background is the loading screen's night (its NIGHT,
+       src/ui/loadingScreen.js), so the hand-over doesn't flash before the stars come up. src/app/arenaPage.test.ts runs this script. -->
+  <style>html, body { margin: 0; height: 100%; background: rgb(3, 3, 9); }</style>
+  <script>
+    (function (loc) {
+      var game = loc.pathname.replace(/arena(\/(index\.html)?)?$/, "");
+      var p = new URLSearchParams(loc.search);
+      if (!(Math.floor(Number(p.get("fight"))) > 0)) p.set("fight", String(1 + Math.floor(Math.random() * 999999)));
+      if (!p.has("creator")) p.set("creator", "0");
+      p.delete("arena");
+      loc.replace(game + "?" + p.toString() + loc.hash);
+    })(location);
+  </script>
+</head>
+<body></body>
+</html>
