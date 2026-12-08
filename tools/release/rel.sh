@@ -8,8 +8,9 @@
 # 1. the same test merge, before anything else; 2. each PR's head CI must be green (SKIPGREEN="<pr>:<why>" accepts a
 # known red); 3. a fresh checkout of prototype in the work folder, claude/release-N claimed on the remote; 4. stamps
 # live changelog fragments still null with main's build; 5. merges each PR's head by SHA (--no-ff); 6. combines the
-# PRs' bench declarations and clears the released ones; 7. checks the merged result: changed JSON parses, no conflict
-# markers, tsc, config check, inventory, glossary; 8. pushes, opens the release PR; 9. starts pubnow.sh in the background (log: pub<PR>.log in
+# PRs' bench declarations and clears the released ones; 6b. rewrites and commits the generated pages (regen.mjs); 7. checks
+# the merged result: changed JSON parses, no conflict markers, tsc, regen --check, and inventory, glossary, tables and link
+# switches strictly (GENERATED_STRICT=1); 8. pushes, opens the release PR; 9. starts pubnow.sh in the background (log: pub<PR>.log in
 # the work folder), handing it the lock. --dry-run (or DRY_RUN=1) does every local step and prints, instead of
 # running, whatever would push or change GitHub. Exits: 2 usage or setup, 3 CI not green, 4 conflict, 5 locked or a
 # release PR open, 6 number taken, 1 anything else.
@@ -129,7 +130,13 @@ done
 node "$RELEASE_TOOLS/combine-bench.mjs" "$N" "${EXPS[@]}"
 if [ -n "$(git status --porcelain tools/bench/expect)" ]; then git add -A tools/bench/expect; git commit -q -m "Bench: declare release $N's changes, clear released declarations$T"; fi
 
-# 7. checks on the merged result, before anything of it is pushed
+# 6b. the generated pages rewritten on the merged result (tools/config/regen.mjs: the one rule for generated files, the release
+#     rewrites them all), committed, so main's strict checks find them fresh (release 66: main's build failed on a stale
+#     docs/notes/INDEX.md, the testing tables and the tools' READMEs, which the lenient checks below had only noted)
+node tools/config/regen.mjs >/dev/null || die 1 "regenerating the generated pages failed: nothing pushed"
+if [ -n "$(git status --porcelain)" ]; then git add -A; git commit -q -m "Regenerate generated pages for release $N$T"; fi
+
+# 7. checks on the merged result, before anything of it is pushed (strict, as main's: GENERATED_STRICT=1)
 CHANGED=$(git diff --name-only --diff-filter=AM "$BASE_SHA" HEAD)
 # shellcheck disable=SC2016
 { grep '\.json$' <<<"$CHANGED" || true; } | node -e '
@@ -144,9 +151,11 @@ if [ -n "$CHANGED" ]; then
   [ -z "$marked" ] || die 1 "conflict markers left in: $(tr '\n' ' ' <<<"$marked")"
 fi
 npx tsc --noEmit -p .
-node tools/config/check.mjs >/dev/null
-node tools/inventory.mjs --check
-node tools/docs/glossary.mjs --check >/dev/null
+node tools/config/regen.mjs --check >/dev/null || die 1 "generated files still stale after regenerating: nothing pushed"
+GENERATED_STRICT=1 node tools/inventory.mjs --check
+GENERATED_STRICT=1 node tools/docs/glossary.mjs --check >/dev/null
+GENERATED_STRICT=1 node tools/docs/tables.mjs >/dev/null
+GENERATED_STRICT=1 node tools/config/linkSwitches.mjs --check >/dev/null
 say "checks passed"
 
 # 8. push and open the release PR
